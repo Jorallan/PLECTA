@@ -2,52 +2,109 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22687992.svg)](https://doi.org/10.5281/zenodo.22687992)
 
-Licensed under the [MIT License](LICENSE): free to use, modify and
-redistribute, provided the copyright notice and license text travel with any
-copy or substantial portion of the code. If PLECTA or its method contributes to
-work you publish, please also [cite it](#citing-plecta).
+PLECTA, after the Latin *plecta*, a braid, reconstructs overlapping strand
+instances from a thin binary mask. It skeletonizes the mask, decomposes it into
+arms and junctions, and alternates exact crossing matching with gated gap
+matching as chain geometry is refined. Crossing pixels may belong to several
+output instances. Grouping is deterministic and mask-only: it does not read the
+greyscale image, ground truth, or a clean reference mask.
 
-PLECTA, after the Latin *plecta*, a braid,
-reconstructs overlapping strand instances from a thin binary mask. It
-skeletonizes the mask, decomposes it into arms and junctions, and alternates
-exact crossing matching with gated gap matching as chain geometry is refined.
-Crossing pixels may belong to several output instances.
+Optional later stages measure widths from a registered greyscale image and
+infer a 2.5-D stacking order at the crossings (see below). They never change
+the grouping.
 
-Grouping is deterministic and mask-only: it does not read the greyscale
-image, ground truth, or a clean reference mask.
+## Requirements and install
 
-## Install and run
-
-The command-line entry point is `main()` in
-[`plecta/predict.py`](plecta/predict.py). Installing the package creates a
-`plecta` command that calls it (declared under `[project.scripts]` in
-`pyproject.toml`):
+Python 3.10 or newer. Dependencies (installed automatically): numpy, scipy,
+scikit-image, networkx, pyyaml. The greyscale stage also needs matplotlib.
 
 ```powershell
-python -m pip install .
+python -m pip install .              # core: the `plecta` command
+python -m pip install ".[image]"     # plus the greyscale stage (matplotlib)
+python -m pip install ".[test]"      # plus pytest
+```
+
+## Run
+
+```powershell
 plecta --mask path\to\mask.png --out pred_multilabel.npz
 ```
 
-Without installing, run the same entry point as a module from the repository
-root, after installing the dependencies:
-
-```powershell
-python -m plecta.predict --mask path\to\mask.png --out pred_multilabel.npz
-```
-
-For a directory of scene folders, each holding one mask:
+For a directory of scene folders, each holding one mask (`mask_w1.png` by
+default; `--mask-name` changes it):
 
 ```powershell
 plecta --scenes path\to\scenes --out predictions
 ```
 
-Each scene folder is expected to contain `mask_w1.png`; pass
-`--mask-name mask.png` (or any other file name) when the masks are named
-differently. `plecta --help` lists every option.
+Without installing, run the same entry point from the repository root:
+`python -m plecta.predict --mask ... --out ...`. `plecta --help` lists every
+option, including `--params tuned.yaml` for a configuration tuned on your own
+images (see `plecta-tune`).
 
-The output is a sparse multilabel NPZ per scene, `pred_multilabel.npz`, with
-the arrays `shape`, `ids`, `indptr` and `indices`. Instances may overlap: a
-crossing pixel is written into every instance that runs through it.
+**Input.** A binary image, filament pixels non-zero, about one to a few pixels
+wide (a thin axis mask or a thin segmentation).
+
+**Output.** A sparse multilabel NPZ with the arrays `shape` (height, width),
+`ids`, `indptr` and `indices`. Instance `ids[k]` owns the flat pixel indices
+`indices[indptr[k]:indptr[k+1]]`. Instances may overlap: a crossing pixel is
+written into every instance that runs through it.
+
+### Example
+
+Two crossing lines in a 200 x 200 mask give two instances:
+
+```python
+import numpy as np
+from skimage.draw import line
+from skimage.io import imsave
+
+mask = np.zeros((200, 200), np.uint8)
+for r0, c0, r1, c1 in [(20, 20, 180, 180), (20, 180, 180, 20)]:
+    rr, cc = line(r0, c0, r1, c1)
+    mask[rr, cc] = 255
+imsave("mask.png", mask, check_contrast=False)
+```
+
+```powershell
+plecta --mask mask.png --out pred_multilabel.npz
+```
+
+```python
+import numpy as np
+d = np.load("pred_multilabel.npz")
+labels = np.zeros(tuple(d["shape"]), int)
+for k, i in enumerate(d["ids"]):
+    labels.flat[d["indices"][d["indptr"][k]:d["indptr"][k + 1]]] = i
+```
+
+## Greyscale characterization (optional)
+
+```powershell
+plecta-image --scene <dir> --out <dir>
+```
+
+Measures each instance against a registered greyscale image (width and
+brightness) after grouping. The scene folder holds the mask and `sem.png` by
+default (`--mask-name`, `--sem-name`). `--refine` renders smooth ribbons.
+Developed and validated on SEM; nothing in the stage is specific to that
+modality. See [`plecta/image/README.md`](plecta/image/README.md).
+
+## Depth stage (optional, 2.5-D)
+
+```powershell
+python -m plecta.depth --scene path\to\scene --out path\to\out --tubes
+```
+
+Given a registered greyscale image as well as the mask, this infers which
+instance is on top at each projected crossing, a globally consistent vertical
+order, a minimal number of layers and one depth per instance, and sweeps
+circular 3-D tubes (PLY/OBJ). Each instance is planar (one depth along its
+length) and no two instances interpenetrate. It runs after grouping and cannot
+change it. **Validated on synthetic scenes only.** Useful flags:
+`--no-image-evidence`, `--clear-grazing`, `--grazing-evidence`,
+`--fixed-radius`, `--undecided-order`. The over/under evidence and its
+limitations are described in [`METHOD.md`](METHOD.md).
 
 ## Tests
 
@@ -56,10 +113,11 @@ python -m pip install ".[test]"
 python -m pytest -q
 ```
 
-Tests that require external evaluation scenes skip when those scenes are
-unavailable. Joint-mode scene tests accept `PLECTA_REAL_SCENE` (a directory
-containing `mask.png`) and `PLECTA_SYNTH_ROOT` (a tree containing `mask_w2.png`).
-Their defaults are under `.local/evaluation/data/`.
+Tests that need external evaluation scenes skip when those scenes are absent.
+The joint-mode tests read them from `PLECTA_REAL_SCENE` (a directory
+containing `mask.png`) and `PLECTA_SYNTH_ROOT` (a tree containing
+`mask_w2.png`); these and the scoring tests otherwise look in an
+`.local/evaluation/data/` folder inside the repository, which is not shipped.
 
 ## Where to look
 
@@ -69,102 +127,46 @@ Their defaults are under `.local/evaluation/data/`.
 | Source modules and architecture | [`plecta/README.md`](plecta/README.md) |
 | Every tunable of every stage | [`plecta/parameters.yaml`](plecta/parameters.yaml) |
 | The frozen published configuration | [`plecta/params.json`](plecta/params.json) |
-| Benchmark aggregates and provenance | [`evidence/`](evidence/) |
-| How to cite this work | [Citing PLECTA](#citing-plecta) |
+| Benchmark aggregates, seed manifest, release parity | [`evidence/`](evidence/) |
 | How the evaluation split was drawn | [`evidence/README.md`](evidence/README.md#evaluation-split) |
+| Prints a configuration scaffold for comparison | [`tools/`](tools/) |
 
-`parameters.yaml` is the whole tunable surface and what the executable actually
-reads. `params.json` is the frozen record of the `grouping_2d` section alone;
-its SHA-256 is the hash anchor for `evidence/`.
-
-## Evidence
+`parameters.yaml` is the whole tunable surface and what the executable reads.
+`params.json` is the frozen record of its `grouping_2d` section; its SHA-256 is
+the hash anchor for `evidence/`.
 
 The fixed method is evaluated with common-fragment pairwise F1 on held-out
 scenes drawn from seeds disjoint from every development scene. That tests
-**sampling robustness, not transfer to a new distribution** — the held-out
-scenes are independent draws from the same generator.
+sampling robustness, not transfer to a new distribution: the held-out scenes
+are independent draws from the same generator. Evaluation data and exploratory
+scripts are not part of this repository.
 
-The aggregates, ablations, seed manifest and release-parity records are in
-[`evidence/`](evidence/), with the SHA-256 that ties them to the configuration
-they were produced under. Evaluation data, detailed diagnostics and
-experimental scripts remain local.
+## Place in the SEM-to-DEM pipeline
 
-## Repository map
+PLECTA is the first stage of a pipeline from microscope images to mesoscopic
+simulation of carbon-nanotube (CNT) films:
 
-| Path | Purpose |
-|:--|:--|
-| [`plecta/`](plecta/) | The core mask-to-instance method, its configuration, and the secondary stages |
-| [`plecta/parameters.yaml`](plecta/parameters.yaml) | Every tunable of every stage — the run-time source of truth |
-| [`evidence/`](evidence/) | Benchmark aggregates, seed manifest, and release parity records |
-| [`tests/`](tests/) | Software contract checks: the public surface, the parameter file's claim to be the configuration, and the seed manifest |
-| [`tools/`](tools/) | Prints a configuration scaffold for comparison with the maintained `parameters.yaml` |
-
-
----
-
-## Greyscale characterization
-
-```powershell
-python -m pip install ".[image]"
-plecta-image --scene <dir> --out <dir>
+```
+CNT SEM -> PLECTA -> PLECTA app -> PLECTA-DEM -> CNT DEM (waLBerla)
 ```
 
-Measures each instance against a registered greyscale image — width and
-brightness — **after** grouping. `--refine` renders smooth ribbons; silhouette
-absorption is off by default. None of these options contributed to the held-out
-grouping result. Developed and validated on SEM, and the scene loader still
-expects `sem.png` by default, but nothing in the stage is specific to that
-modality. See
-[`plecta/image/README.md`](plecta/image/README.md).
-
-## Depth stage (2.5-D)
-
-```powershell
-python -m plecta.depth --scene path\to\scene --out path\to\out --tubes
-```
-
-Given a registered grayscale image as well as the mask, this infers which
-instance is on top at each projected crossing, a globally consistent vertical
-order, a minimal number of layers, one depth per instance, and sweeps circular
-3-D tubes (PLY/OBJ).
-
-Every instance is modelled as **planar** — one scalar depth, constant along its
-length — and no two reconstructed instances interpenetrate. It runs after
-grouping and cannot change it; not running it leaves the grouping result unchanged. **Validated on synthetic scenes only.**
-
-| Flag | Effect |
-|:--|:--|
-| `--no-image-evidence` | Runs the same geometry with every crossing abstained |
-| `--clear-grazing` | Also separates pairs that overlap without their centrelines crossing |
-| `--grazing-evidence` | Reads the image at those pairs instead of merely separating them |
-| `--fixed-radius` | Replaces measured widths with one constant |
-| `--undecided-order` | Chooses how undecidable pairs are stacked |
-
-### The over/under evidence
-
-A **single** grayscale channel: how far the shared crossing core sits from each
-rod's own flanks, normalised by the larger of the two rods' contrast and twice
-the within-rod flank noise — so a crossing whose rods differ by less than the
-noise cannot report certainty. It reads a constant-size core and therefore
-**no radius**, and builds no gradient image.
-
-Against the rule shipped before it, this is **same accuracy, better-ordered
-confidence, simpler evidence path — not more accurate**. The better ordering
-turns into accuracy only wherever more abstention is acceptable. The previous
-rule stays selectable and reproduces its records bit for bit.
-
-It was checked on a clean optical set whose seeds are disjoint from every
-tuning set. See the limitations noted in [`METHOD.md`](METHOD.md#scope).
+- **CNT SEM** (github.com/Jorallan/CNT_SEM: CycleGAN, UNet, synthetic SEM
+  generation, annotation tooling) supplies real or synthetic SEM images and
+  their segmentations, which become the masks PLECTA reads.
+- **PLECTA** (this repository) turns a mask into filament instances, with
+  optional widths and crossing order.
+- **PLECTA app** (github.com/Jorallan/PLECTA_APP) is a local browser UI around
+  `plecta.depth` and `plecta.image`, for inspecting and exporting the
+  reconstruction.
+- **PLECTA-DEM** takes the reconstruction (including the bending height
+  model, which is not part of PLECTA) and builds DEM film geometry.
+- **CNT DEM** (separate repository, built on waLBerla) simulates the film.
 
 ## Citing PLECTA
 
-The MIT license requires that the copyright notice be preserved in copies of
-the code. Citation is asked of you separately, as a scholarly courtesy: if
-PLECTA or the method described in [`METHOD.md`](METHOD.md) contributes to work
-you publish, cite the software.
-
-GitHub reads [`CITATION.cff`](CITATION.cff) and offers a **Cite this
-repository** button with the current entry. In BibTeX:
+If PLECTA or the method in [`METHOD.md`](METHOD.md) contributes to work you
+publish, please cite it. GitHub reads [`CITATION.cff`](CITATION.cff) and offers
+a **Cite this repository** button. In BibTeX:
 
 ```bibtex
 @software{allan_plecta_2026,
@@ -179,11 +181,11 @@ repository** button with the current entry. In BibTeX:
 }
 ```
 
-That is the **concept** DOI: it always resolves to the newest version, so it
-stays correct across releases. Each release also gets its own version DOI,
-shown on that release's Zenodo record — cite that one instead where the exact
-version matters for reproducibility.
+The DOI is the concept DOI and always resolves to the newest version; each
+release also has its own version DOI on its Zenodo record, which is the one to
+cite where the exact version matters.
 
-Once the accompanying paper is published it becomes the preferred citation,
-via `preferred-citation` in `CITATION.cff`, and this DOI goes on identifying
-the software itself.
+## Licence
+
+[MIT](LICENSE): free to use, modify and redistribute, provided the copyright
+notice and licence text travel with any copy or substantial portion of the code.
