@@ -101,7 +101,7 @@ SECTION_DOC = {
                 "  is in front, and how the global stack is solved.",
     "joint_greyscale": "Greyscale evidence inside the 2-D junction matching\n"
                        "  -- a MEASURED NEGATIVE RESULT, kept only as a record.\n"
-                       "  Measured 2026-08-20: mean F1 -0.0129 as shipped, and\n"
+                       "  Measured: mean F1 -0.0129 as shipped, and\n"
                        "  +0.0005 (neutral) after repairing three implementation\n"
                        "  defects; appearance AUC 0.63 pooled and ~0.53 on real\n"
                        "  SEM, against geometry's own 0.78-0.82 on the same\n"

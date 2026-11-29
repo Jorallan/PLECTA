@@ -72,10 +72,8 @@ class Params:
     # ── shared by both cost functions ─────────────────────────────────
     # Multiplies the curvature term in `geometry.link_cost` for crossings AND
     # for gaps.  It is redundant with ``j_w_kappa``/``g_w_kappa`` -- only the
-    # product reaches the cost -- but it was previously a bare default inside
-    # `geometry.link_cost`, i.e. an effective tuned value that no parameter file
-    # recorded.  It is carried here so that reading the configuration tells you
-    # the whole configuration.  Changing it is equivalent to rescaling both
+    # product reaches the cost -- but it is carried here so that reading the
+    # configuration tells you the whole configuration.  Changing it is equivalent to rescaling both
     # kappa weights.
     kappa_scale: float = 30.0
 

@@ -9,7 +9,7 @@ __pycache__/
 venv/
 *.egg-info/
 
-# Editor and local-agent state
+# Editor and local tool state
 .claude/
 .local/
 .vscode/

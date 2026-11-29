@@ -1,7 +1,7 @@
 """Joint mode: a MEASURED NEGATIVE RESULT, retained as a record.
 
 Joint mode lets a registered greyscale image influence which arm continues
-into which at a 2-D junction. It was built, measured on 2026-08-20, and
+into which at a 2-D junction. It was built, measured, and
 **rejected**:
 
 * mean F1 **-0.0129** as shipped, over 12 synthetic development scenes and 3
@@ -81,7 +81,7 @@ class JointParams:
     #: geometry link cost (radians-equivalent); 0 disables joint mode exactly.
     #:
     #: INTENT: this stays 1.5 and is deliberately NOT set to 0.0. 1.5 is the
-    #: weight the rejected result (-0.0129 mean F1, 2026-08-20) was obtained
+    #: weight the rejected result (-0.0129 mean F1) was obtained
     #: at, and both this default and `joint_greyscale.lambda_appearance` in
     #: parameters.yaml exist to record the configuration that was measured,
     #: not to ship a safe one. Disabling is already total and structural --
@@ -151,7 +151,7 @@ def _bilinear(image: np.ndarray, rc_points: np.ndarray) -> np.ndarray:
 
 #: Calibrated two-channel appearance-difference -> same-filament classifier,
 #: logistic-regression fit on 10908 candidate stub pairs from the 12-scene
-#: depth development set (synthetic_depth_dev, 2026-08-18): every candidate
+#: depth development set (synthetic_depth_dev): every candidate
 #: pair at every multi-stub junction, labelled by whether the two arms share
 #: a common-fragment-assigned ground-truth owner. Both weights fit negative,
 #: as expected (larger appearance difference -> less likely the same

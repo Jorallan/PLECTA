@@ -127,11 +127,11 @@ class DepthParams:
     # How the core half-size is set; see `crossing_evidence`.
     #
     # "flat"           core = core_px, a constant. NO radius enters the
-    #                  evidence path at all, which is the point: the radius it
-    #                  used to need is an oracle quantity on synthetic data and
-    #                  an estimate everywhere else.
+    #                  evidence path at all, which is the point: a radius
+    #                  is an oracle quantity on synthetic data and an estimate
+    #                  everywhere else.
     # "radius_scaled"  core = max(core_px, 1.1*(r_i + r_j)/2 + 2), the
-    #                  historical rule. Retained so stored records reproduce;
+    #                  earlier rule. Retained so stored records reproduce;
     #                  reproducing them needs core_px = 6.0 as well, since
     #                  core_px is the floor of that max.
     #
@@ -140,7 +140,7 @@ class DepthParams:
     # median, range 6.00-10.69. A flat core is never significantly worse than
     # the oracle anywhere in 6..14 px, and 7.5 px matches the oracle's decision
     # rate (88.0% vs 87.5%) while edging its accuracy (+0.0017 at matched
-    # coverage). 10.0 px, picked earlier on the three TUNING domains, does not
+    # coverage). 10.0 px, picked on the three TUNING domains, does not
     # replicate here (-0.0051 [-0.0141, +0.0050] against the oracle, and
     # 1.8 points less coverage), so it is not the default. 7.5 px is also
     # exactly what the radius-free fallback already computed,
@@ -157,7 +157,7 @@ class DepthParams:
     # under all three rules -- for "noise_floored" the whole score IS
     # w_intensity * F_inf, and the measurement pinned that weight at 2. The
     # (2.446, 1.576) pair is a logistic fit on the 12-scene development
-    # nucleus (synthetic_depth_dev, 830 matched crossings, 2026-08-18),
+    # nucleus (synthetic_depth_dev, 830 matched crossings),
     # monotone-calibrated on that set (accuracy 0.59 -> 0.98 across confidence
     # bins). Development data only -- never refit on held-out or locked scenes.
     w_intensity: float = 2.0       # weight on the intensity channel
@@ -798,10 +798,9 @@ def crossing_evidence(image: np.ndarray, grad_mag: Optional[np.ndarray],
     # `resolve_global_order`), so this value is a ranking score wearing a
     # probability's clothes -- held-out ECE is ~0.21.
     c.p_over = 1.0 / (1.0 + math.exp(-c.score))
-    # Both branches are stated. This used to only ever SET abstain, which is
-    # invisible for a fresh PredCrossing -- `abstain` is already False -- but
-    # silently wrong for a caller re-scoring something that came in abstained,
-    # which is exactly what `grazing_evidence` does.
+    # Both branches are stated explicitly: a caller re-scoring a crossing that
+    # arrived abstained (as `grazing_evidence` does) needs abstain cleared as
+    # well as set.
     if abs(c.score) < decision_threshold(params):
         c.abstain = True
         c.raw_over = -1
@@ -928,11 +927,10 @@ def resolve_global_order(instance_ids: Sequence[int],
     relations it cannot satisfy are *flipped* -- kept, but recorded, and the
     raw local score stays stored. Returns a report with cycle counts.
 
-    The weight used to be recovered as |logit(p_over)|, which is |score| again:
-    `crossing_evidence` had just built p as sigmoid(score), so the pair of
-    transforms cancelled. Reading the score directly is the same number without
-    the round trip, and it keeps working for a scoring rule that never forms a
-    probability at all.
+    The weight is read from the score directly rather than recovered as
+    |logit(p_over)|: `crossing_evidence` builds p as sigmoid(score), so the pair
+    of transforms would cancel. This also works for a scoring rule that never
+    forms a probability at all.
     """
     w: Dict[Tuple[int, int], float] = {}
     for c in crossings:
@@ -1036,8 +1034,7 @@ def _strong_components(nodes: Sequence[int],
     One implementation for the two callers that need it: the per-scene cycle
     COUNT (`_count_cyclic_components`) and the cycle MEMBERSHIP a reader needs
     when a crossing comes back flipped (`raw_cycle_groups`). Two near-identical
-    copies of this loop used to live in this file; a third was not going to make
-    it more correct.
+    callers share this one loop.
 
     Iterative rather than recursive, for the same reason `assign_layers` is: a
     few hundred instances in one chain is quite enough to exhaust the
@@ -1411,14 +1408,11 @@ def solve_metric_z(instance_ids: Sequence[int],
     the order upward, lifting each just enough to clear everything beneath it --
     is the exact optimum, in O(edges), with no solver.
 
-    Until 2026-08-19 this instead minimised a weighted least-squares pull toward
-    touching (`sum w (z_hi - z_lo - (r_hi + r_lo))^2`) with SLSQP. That variant
-    satisfied the same constraints and produced the same film thickness, but it
-    also pulled an instance UP toward whatever sat above it, so instances with
-    nothing beneath them floated mid-stack. It was removed: on a 307-instance
-    scene it took 18 s against this sweep's 0.001 s, and it needs a dense solver
-    that an unhealthy LAPACK can bring the whole process down with. `git log`
-    has it if the comparison is ever wanted again.
+    A least-squares pull toward touching (`sum w (z_hi - z_lo - (r_hi + r_lo))^2`,
+    solved with SLSQP) gives the same film thickness but also pulls an instance
+    UP toward whatever sits above it, so instances with nothing beneath them
+    float mid-stack; on a 307-instance scene it took 18 s against this sweep's
+    0.001 s, and it needs a dense solver. The sweep avoids both.
     """
     ids = list(instance_ids)
     pos = {n: k for k, n in enumerate(ids)}
@@ -1645,9 +1639,8 @@ def run_scene(image: np.ndarray,
              "z": (None if z is None else round(z[i], 4)),
              "layer": int(layers[i]),
              "d": (round(2.0 * radii[i], 4) if i in radii else None),
-             # `d` used to be null for exactly the instances that had no width;
-             # imputing one fills it, so the marker moves here rather than
-             # disappearing.
+             # `d` is null only for instances with no measured width; where a
+             # width is imputed it is filled and flagged by `d_imputed`.
              **({"d_imputed": True} if i in imputed_ids else {}),
              "centerline_xy": np.asarray(centrelines[i]).round(2).tolist(),
              **({"w_obs": widths[i]["w_obs"],

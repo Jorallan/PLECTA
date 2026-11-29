@@ -112,7 +112,7 @@ depth_3d:
                    # oracle per-rod radii anywhere in 6..14 px; 7.5 px matches
                    # the oracle's decision rate (88.0% vs 87.5%) and edges its
                    # accuracy (+0.0017 at matched coverage), and 9.0 px is
-                   # indistinguishable from it. core_px = 10.0, chosen earlier
+                   # indistinguishable from it. core_px = 10.0, chosen
                    # on the three TUNING domains, does NOT replicate here
                    # (-0.0051 [-0.0141, +0.0050] against the oracle, 1.8 points
                    # less coverage) and is not the default.
@@ -158,10 +158,10 @@ depth_3d:
     #               denominator a contrast floor instead of a noise floor).
     #
     # WHICH RULE REPRODUCES WHICH RECORD
-    #   noise_floored      the shipped default from 2026-08-22 onward. One
+    #   noise_floored      the shipped default. One
     #                      channel, no sharpness, no radius in the evidence
     #                      path, and no gradient image built at all.
-    #   winsorized_linear  the rule shipped before that date. Three settings
+    #   winsorized_linear  the earlier rule. Three settings
     #                      moved together, so reproducing a record made under
     #                      it needs all three:
     #                        scoring: "winsorized_linear"
@@ -173,8 +173,8 @@ depth_3d:
     #                      Verified bit-identical -- every score, probability,
     #                      abstention, direction, flip, layer and height --
     #                      on held-out optical scenes; the record only gains
-    #                      the two new informational feature keys and the
-    #                      three new solver_report fields.
+    #                      the two informational feature keys and the
+    #                      three solver_report fields added since.
     #   weight_of_evidence w = 2.446, 1.576, plus the same three settings: the
     #                      recorded held-out depth aggregates were produced
     #                      under this one, and they need REGENERATING -- they
@@ -276,8 +276,8 @@ depth_3d:
                        # crossing) or abstains on its own merits and is left
                        # alone. Needs use_image_evidence.
                        #
-                       # ATTRIBUTION: every figure below was measured on
-                       # 2026-08-21 UNDER THE PREVIOUS EVIDENCE RULE
+                       # ATTRIBUTION: every figure below was measured
+                       # UNDER THE EARLIER EVIDENCE RULE
                        # (winsorized_linear / weight_of_evidence with the
                        # radius-scaled core, core_px 6.0) and has NOT been
                        # re-run under the shipped noise_floored rule. The
@@ -321,7 +321,7 @@ depth_3d:
 joint_greyscale:
   # Greyscale evidence inside the 2-D junction matching
   # -- a MEASURED NEGATIVE RESULT, kept only as a record.
-  # Measured 2026-08-20: mean F1 -0.0129 as shipped, and
+  # Measured: mean F1 -0.0129 as shipped, and
   # +0.0005 (neutral) after repairing three implementation
   # defects; appearance AUC 0.63 pooled and ~0.53 on real
   # SEM, against geometry's own 0.78-0.82 on the same

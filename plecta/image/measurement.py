@@ -371,12 +371,10 @@ def measure_diameters(sem, centrelines: Dict[int, np.ndarray],
 
 
 #: Observed-width -> physical-diameter. The measured FWHM is taken as the
-#: diameter. A fitted correction, d = 1.176 * w_obs + 2.559 from the 12-scene
-#: synthetic microscopy nucleus, shipped until 2026-09-18 and was removed: it
-#: is domain calibration, and on the real SEM field B58-B3-S2_100 it read
-#: 1.46x the annotation's own traced width (18.32 px against 12.43 px median)
-#: where the raw width sits within 0.80 px of it. `git log` has it, and
-#: exploration/depth_thickness_cause_b58 has the measurement.
+#: diameter, with no fitted correction. A correction fitted on synthetic
+#: microscopy (d = 1.176 * w_obs + 2.559) is domain calibration: on a real SEM
+#: field it read 1.46x the annotation's own traced width (18.32 px against
+#: 12.43 px median) where the raw width sits within 0.80 px of it.
 
 
 def width_to_diameter(w_obs: Optional[float]) -> Optional[float]:
