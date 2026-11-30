@@ -1,0 +1,647 @@
+/* PLECTA App.
+ *
+ * One rule governs this sheet: the chrome is achromatic, and every saturated
+ * pixel on screen belongs to the RECONSTRUCTION. The app exists to compare a
+ * grayscale micrograph against a colour-coded film, so a tinted interface is
+ * not decoration, it is interference. The greys here are true neutrals (4-6%
+ * saturation); the one accent is reserved for the primary action, the focus
+ * ring and "the server is working", and appears nowhere else.
+ *
+ * `--warn` and `--bad` are the exception, and deliberately so: they are the
+ * SAME amber and red the crossing markers are drawn in, so a stat in the
+ * footer and a ring on the canvas that mean the same thing look the same.
+ */
+
+:root {
+  /* Neutrals. */
+  --bg: #121314;
+  --panel: #17181a;
+  --panel-2: #1d1e20;
+  --raised: #232426;
+  --line: #2c2e32;
+  --text: #e3e5e8;
+  --muted: #969aa0;
+
+  /* The one accent: primary action, focus, progress. Nothing else. */
+  --accent: #5b8fd6;
+  --accent-fill: #2f5f9e;
+  --accent-fill-hi: #3a6fb4;
+
+  /* These belong to the data, and match the canvas exactly. */
+  --warn: #f0a35e;
+  --bad: #f0685e;
+
+  /* A 4 px spacing grid, instead of the thirteen eyeballed values this had. */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+
+  /* Two radii, instead of six. Controls are tight, surfaces are soft. */
+  --r-control: 4px;
+  --r-surface: 8px;
+
+  --t: 120ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Five type steps, in rem so the browser's own text-size setting reaches
+     them. At the default 16 px root: 10 / 11 / 12 / 13 / 15 px. */
+  --fs-xs: 0.625rem;
+  --fs-sm: 0.6875rem;
+  --fs-md: 0.75rem;
+  --fs-base: 0.8125rem;
+  --fs-lg: 0.9375rem;
+
+  --mono: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--bg);
+  color: var(--text);
+  font: var(--fs-base)/1.5 "Segoe UI", system-ui, sans-serif;
+  overflow: hidden;
+}
+
+/* ── shell ──────────────────────────────────────────────────────────────── */
+
+header {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: var(--s3) var(--s4);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+header h1 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* the mark is one weight change, not a coloured dot */
+header h1 span { color: var(--muted); font-weight: 400; }
+
+.subtitle { color: var(--muted); font-size: var(--fs-md); }
+.spacer { flex: 1; }
+
+main {
+  display: grid;
+  grid-template-columns: 312px minmax(0, 1fr);
+  min-height: 0;
+}
+
+aside {
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--s3) var(--s3);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+aside::-webkit-scrollbar { width: 10px; }
+aside::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border: 3px solid var(--panel);
+  border-radius: 5px;
+}
+aside::-webkit-scrollbar-thumb:hover { background: #383a3e; }
+
+/* ── the one control that is always wanted ──────────────────────────────── */
+
+.run-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+  padding: var(--s3) 0 var(--s2);
+  background: var(--panel);
+}
+
+.run-bar button { flex: 1; }
+.run-bar .toggle { flex: 0 0 auto; gap: var(--s1); font-size: var(--fs-sm); color: var(--muted); }
+.run-bar .toggle span { flex: none; }
+.run-note { margin: 0 0 var(--s3); min-height: 1em; }
+
+/* Feedback where the click was, not only in the far corner: an indeterminate
+   bar under the button while the server is working. Indeterminate on purpose --
+   the pipeline is synchronous, so there is no honest percentage to show. */
+.run-bar.busy::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation: run-sweep 1.1s linear infinite;
+}
+
+@keyframes run-sweep {
+  from { background-position: -40% 0; }
+  to { background-position: 140% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-bar.busy::after { animation: none; background-position: 30% 0; }
+  * { transition: none !important; }
+}
+
+/* ── panels ─────────────────────────────────────────────────────────────── */
+
+/* One boundary device per edge: a background change, not a border and a rule. */
+section.block {
+  margin-bottom: var(--s2);
+  border-radius: var(--r-surface);
+  background: var(--panel-2);
+}
+
+section.block > h2 {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  cursor: pointer;
+  user-select: none;
+  border-radius: var(--r-surface) var(--r-surface) 0 0;
+  transition: color var(--t), background var(--t);
+}
+
+section.block > h2:hover { color: var(--text); background: var(--raised); }
+section.block.collapsed > h2 { border-radius: var(--r-surface); }
+section.block > h2 .chevron {
+  transition: transform var(--t);
+  font-size: var(--fs-xs);
+  opacity: 0.7;
+}
+section.block.collapsed > h2 .chevron { transform: rotate(-90deg); }
+section.block.collapsed > .block-body { display: none; }
+section.block > h2 .count {
+  margin-left: auto;
+  opacity: 0.5;
+  font-weight: 500;
+  font-family: var(--mono);
+}
+
+.block-body {
+  padding: 0 var(--s3) var(--s3);
+  display: grid;
+  gap: var(--s3);
+}
+
+/* ── fields ─────────────────────────────────────────────────────────────── */
+
+details.advanced { display: grid; gap: var(--s3); }
+
+details.advanced > summary {
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  padding: var(--s1) 0;
+  list-style-position: inside;
+  transition: color var(--t);
+}
+
+details.advanced > summary:hover { color: var(--text); }
+
+.field { display: grid; gap: var(--s1); position: relative; }
+.field > label { font-size: var(--fs-md); color: var(--text); }
+
+/* Plain explanatory text in a panel. A FIELD's help is the tooltip below, and
+   overrides all of this -- the class does two jobs and always has. */
+.help { color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }
+
+/* Help is one hover (or one Tab) away instead of always on screen: the panel
+   stays short, and nothing is hidden from someone who wants it. */
+.field .help {
+  display: none;
+  position: absolute;
+  z-index: 6;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: var(--s1);
+  padding: var(--s2) var(--s3);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.field:hover .help,
+.field:focus-within .help { display: block; }
+.field.hidden { display: none; }
+
+.numeric {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px;
+  gap: var(--s2);
+  align-items: center;
+}
+
+.numeric input[type="number"] { padding: 3px var(--s1); font-size: var(--fs-sm); }
+
+input[type="number"],
+input[type="text"],
+select {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  padding: 5px var(--s2);
+  font: inherit;
+  font-size: var(--fs-md);
+  width: 100%;
+  transition: border-color var(--t), background var(--t);
+}
+
+input[type="number"]:hover,
+input[type="text"]:hover,
+select:hover { border-color: #3c3f44; }
+
+input[type="number"] { font-family: var(--mono); text-align: right; }
+
+/* ── sliders, styled rather than left to the browser ────────────────────── */
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: #b7babf;
+  border: 0;
+  transition: background var(--t), transform var(--t);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #b7babf;
+  border: 0;
+  transition: background var(--t), transform var(--t);
+}
+
+input[type="range"]:hover::-webkit-slider-thumb { background: var(--text); }
+input[type="range"]:hover::-moz-range-thumb { background: var(--text); }
+input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
+input[type="range"]:active::-moz-range-thumb { transform: scale(1.15); }
+
+.toggle { display: flex; align-items: center; gap: var(--s2); }
+.toggle input {
+  accent-color: var(--accent);
+  width: 14px;
+  height: 14px;
+  flex: none;
+  cursor: pointer;
+}
+.toggle label, .toggle span { flex: 1; cursor: pointer; }
+
+/* ── buttons ────────────────────────────────────────────────────────────── */
+
+button {
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  padding: 6px var(--s3);
+  font: inherit;
+  font-size: var(--fs-md);
+  cursor: pointer;
+  transition: background var(--t), border-color var(--t), color var(--t);
+}
+
+button:hover:not(:disabled) { background: #2b2d30; border-color: #3c3f44; }
+button:active:not(:disabled) { background: var(--panel-2); }
+button:disabled { opacity: 0.4; cursor: default; }
+
+button.primary {
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
+  color: #fff;
+  font-weight: 600;
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--accent-fill-hi);
+  border-color: var(--accent-fill-hi);
+}
+
+button.primary:active:not(:disabled) { background: var(--accent-fill); }
+
+.row { display: flex; gap: var(--s2); flex-wrap: wrap; }
+.row > * { flex: 1; }
+
+/* ── views ──────────────────────────────────────────────────────────────── */
+
+/* minmax(0, ...) on every grid track that holds a pane or the level bar: an
+   auto track sizes to its content's MIN-CONTENT, and the bar's row of controls
+   is wider than a 1366 px laptop leaves for it, so the whole right-hand side
+   was being pushed off the screen with the third pane on it. */
+.views {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.panes { position: relative; min-width: 0; display: grid; min-height: 0; }
+.panes[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+.panes[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.panes[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.layer-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s3);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.layer-bar .tag {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: var(--fs-xs);
+  opacity: 0.8;
+}
+
+.layer-bar label { display: flex; align-items: center; gap: var(--s1); }
+.layer-bar input[type="range"] { width: 104px; }
+.layer-bar select { width: auto; padding: 3px var(--s1); font-size: var(--fs-sm); }
+.layer-bar #layer-readout {
+  font-family: var(--mono); color: var(--text); white-space: nowrap;
+}
+
+.layer-bar .hint {
+  font-size: var(--fs-sm);
+  opacity: 0.6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;              /* or its full text props the panes off-screen */
+}
+
+.layer-bar .toggle { gap: var(--s1); }
+.layer-bar .toggle input { width: 13px; height: 13px; }
+.layer-bar .toggle span { flex: none; }
+
+.pane {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-left: 1px solid var(--line);
+}
+
+.pane:first-child { border-left: 0; }
+.pane.hidden { display: none; }
+.pane canvas { display: block; width: 100%; height: 100%; }
+
+/* What an empty pane says, in the middle of it. A DOM node rather than
+   something painted into the canvas, so a screen reader can read it. */
+.pane-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  pointer-events: none;
+  text-align: center;
+  padding: 0 var(--s4);
+}
+
+.pane-empty b { font-size: var(--fs-base); font-weight: 500; color: var(--muted); }
+.pane-empty span { font-size: var(--fs-sm); color: var(--muted); opacity: 0.65; }
+
+.pane-tag {
+  position: absolute;
+  top: var(--s3);
+  left: var(--s3);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.overlay-controls {
+  position: absolute;
+  top: var(--s2);
+  right: var(--s2);
+  /* leave the pane's own name room on the left: at three panes on a 1366 px
+     screen the controls had grown wide enough to sit on top of it */
+  max-width: calc(100% - 116px);
+  display: flex;
+  gap: var(--s1) var(--s2);
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  background: rgba(18, 19, 20, 0.9);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  padding: var(--s1) var(--s2);
+  font-size: var(--fs-sm);
+}
+
+.overlay-controls label { color: var(--muted); display: flex; align-items: center; gap: var(--s1); }
+.overlay-controls input[type="range"] { width: 58px; height: 14px; }
+.overlay-controls select { width: auto; padding: 2px var(--s1); font-size: var(--fs-sm); }
+.overlay-controls button { padding: 2px var(--s2); font-size: var(--fs-sm); }
+
+.pane-metrics {
+  position: absolute;
+  bottom: var(--s3);
+  left: var(--s3);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--text);
+  background: rgba(18, 19, 20, 0.9);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  padding: var(--s1) var(--s2);
+  pointer-events: none;
+}
+
+/* What the pointer will pick, beside the toggles that decide it. */
+.pick-mode {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--text);
+  border-left: 1px solid var(--line);
+  padding-left: var(--s2);
+  white-space: nowrap;
+}
+
+/* ── the result line ────────────────────────────────────────────────────── */
+
+footer {
+  display: flex;
+  gap: var(--s5);
+  flex-wrap: wrap;
+  align-items: center;
+  padding: var(--s2) var(--s4);
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-md);
+  color: var(--muted);
+}
+
+footer .stat { display: inline-flex; align-items: baseline; gap: var(--s1); }
+footer .stat b { color: var(--text); font-weight: 600; font-family: var(--mono); }
+footer .stat.bad b { color: var(--bad); }
+footer .stat.warn b { color: var(--warn); }
+footer .stat .mark { font-style: normal; font-weight: 700; }
+footer .stat.warn .mark { color: var(--warn); }
+footer .stat.bad .mark { color: var(--bad); }
+
+#status { color: var(--muted); font-size: var(--fs-md); }
+#status.error { color: var(--bad); }
+#status.busy { color: var(--accent); }
+
+.scene-note { font-size: var(--fs-sm); color: var(--warn); line-height: 1.45; }
+
+/* ── focus ──────────────────────────────────────────────────────────────── */
+
+/* One visible focus indicator, everywhere. There was none at all: keyboard
+   users had nothing to tell them where they were. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-control);
+}
+
+canvas:focus-visible { outline-offset: -2px; }
+
+/* ── saved parameter sets ───────────────────────────────────────────────── */
+
+.preset-list { display: flex; flex-direction: column; gap: var(--s2); }
+
+.preset {
+  padding: var(--s2) var(--s3);
+  background: var(--raised);
+  border-radius: var(--r-control);
+  transition: background var(--t);
+}
+
+.preset:hover { background: #292a2d; }
+
+.preset-head {
+  display: flex;
+  gap: var(--s2);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.preset-head b { font-size: var(--fs-md); }
+.preset-head span { font-family: var(--mono); font-size: var(--fs-sm); color: var(--muted); }
+.preset .help { margin: var(--s1) 0 var(--s2); }
+.preset .help .bad { color: var(--bad); font-weight: 600; }
+.preset .row { gap: var(--s2); }
+.preset .row button { padding: 3px var(--s2); font-size: var(--fs-sm); }
+
+#preset-where {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* ── the inspector ──────────────────────────────────────────────────────── */
+
+.inspector {
+  position: fixed;
+  z-index: 40;
+  max-width: 340px;
+  padding: var(--s3);
+  background: rgba(23, 24, 26, 0.97);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--text);
+  pointer-events: none;
+}
+
+.inspector.hidden { display: none; }
+.inspector.pinned { pointer-events: auto; border-color: var(--accent); }
+
+.inspector h4 {
+  margin: 0 0 var(--s2);
+  font-family: var(--mono);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.inspector .row { display: flex; gap: var(--s2); justify-content: space-between; }
+.inspector .row span:first-child { color: var(--muted); }
+.inspector .row b { font-family: var(--mono); font-weight: 600; }
+.inspector .rod { font-family: var(--mono); font-weight: 700; }
+
+.inspector .verdict {
+  margin-top: var(--s2);
+  padding-top: var(--s2);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.inspector .flip { color: var(--bad); }
+.inspector .abstain { color: var(--warn); }
+.inspector .hint { color: var(--muted); font-size: var(--fs-sm); margin-top: var(--s2); opacity: 0.8; }

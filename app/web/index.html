@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PLECTA App</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+  <h1>PLECTA <span>App</span></h1>
+  <span class="subtitle">projected crossings &rarr; over/under &rarr; consistent order &rarr; layers &rarr; heights</span>
+  <span class="spacer"></span>
+  <span id="status" role="status" aria-live="polite">loading&hellip;</span>
+</header>
+
+<main>
+  <aside>
+    <div class="run-bar">
+      <button class="primary" id="run">Reconstruct</button>
+      <label class="toggle" title="re-run automatically when a control changes">
+        <input type="checkbox" id="auto-run"><span>auto</span></label>
+    </div>
+    <div class="help run-note" id="timing"></div>
+
+    <div id="parameter-groups"></div>
+
+    <section class="block" data-group="Parameter sets">
+      <h2><span class="chevron">&#9660;</span>Parameter sets</h2>
+      <div class="block-body">
+        <div class="help">
+          Named parameters saved <em>inside the dataset folder</em>, under
+          <code>plecta_presets/</code>, so a tuned configuration travels with
+          the images it was tuned on. Loading one restores the parameters and
+          the tuned grouping configuration &mdash; never which images are open.
+        </div>
+        <div id="preset-list" class="preset-list"></div>
+        <div class="field">
+          <label for="preset-name">Save the current parameters as</label>
+          <input type="text" id="preset-name" spellcheck="false"
+                 placeholder="e.g. B58 SEM 1.66 &micro;m">
+          <div class="row">
+            <button id="preset-save">Save set</button>
+            <button id="preset-browse" title="also look for sets in another folder">Look in&hellip;</button>
+            <button id="preset-refresh">Refresh</button>
+          </div>
+        </div>
+        <div class="help" id="preset-where"></div>
+      </div>
+    </section>
+
+    <section class="block collapsed" data-group="Tune grouping">
+      <h2><span class="chevron">&#9660;</span>Tune grouping</h2>
+      <div class="block-body">
+        <div class="help">
+          Adapt PLECTA's grouping to your domain from a few annotated images.
+          Each folder needs a mask and its ground-truth instances. The frozen
+          release parameters are never modified &mdash; a separate config file
+          is written and applied on top.
+        </div>
+        <div class="field">
+          <label>Annotated scenes</label>
+          <div id="tune-scenes" class="help">none chosen</div>
+          <button id="tune-add" title="a folder holding a mask and its ground truth">Add folder&hellip;</button>
+          <button id="tune-add-pair" title="pick a mask and its ground truth explicitly">Add pair&hellip;</button>
+          <button id="tune-clear">Clear</button>
+        </div>
+        <div class="field">
+          <label title="candidate configurations evaluated; more is better and parallel">Budget</label>
+          <input type="number" id="tune-budget" min="50" max="2000" step="50" value="300">
+        </div>
+        <div class="field">
+          <label for="tune-preset-name"
+                 title="an accepted tune is saved as a parameter set under this name, in the first folder above">
+            Save the result as</label>
+          <input type="text" id="tune-preset-name" spellcheck="false"
+                 placeholder="(dated, if left blank)">
+        </div>
+        <button class="primary" id="tune-run">Tune</button>
+        <div class="help" id="tune-status"></div>
+        <pre id="tune-log" class="scene-note" style="max-height:9em;overflow:auto"></pre>
+        <div id="tune-result"></div>
+      </div>
+    </section>
+
+    <section class="block" data-group="Loaded">
+      <h2><span class="chevron">&#9660;</span>Loaded</h2>
+      <div class="block-body">
+        <div class="help" id="scene-info">No instances loaded.</div>
+        <div class="scene-note" id="scene-notes"></div>
+      </div>
+    </section>
+
+    <section class="block" data-group="Export">
+      <h2><span class="chevron">&#9660;</span>Export</h2>
+      <div class="block-body">
+        <div class="field">
+          <label>Formats</label>
+          <div class="row">
+            <label class="toggle"><input type="checkbox" class="export-format" value="json" checked><span>JSON</span></label>
+            <label class="toggle"><input type="checkbox" class="export-format" value="csv"><span>CSV</span></label>
+          </div>
+          <div class="row">
+            <label class="toggle"><input type="checkbox" class="export-format" value="ply" checked><span>PLY</span></label>
+            <label class="toggle"><input type="checkbox" class="export-format" value="obj"><span>OBJ</span></label>
+          </div>
+          <div class="row">
+            <label class="toggle"><input type="checkbox" class="export-format" value="sem"><span>re-SEM PNG</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="export-dir">Output folder</label>
+          <input type="text" id="export-dir" placeholder="(app folder)/exports">
+        </div>
+        <button id="export">Write files</button>
+        <div class="help" id="export-info"></div>
+      </div>
+    </section>
+  </aside>
+
+  <div class="views">
+    <div class="layer-bar">
+      <span class="tag">levels</span>
+      <select id="layer-mode" title="how layers outside the range are drawn">
+        <option value="all">show all</option>
+        <option value="highlight">highlight range</option>
+        <option value="isolate">isolate range</option>
+      </select>
+      <label>from<input type="range" id="layer-from" min="0" max="0" step="1" value="0"></label>
+      <label>to<input type="range" id="layer-to" min="0" max="0" step="1" value="0"></label>
+      <span id="layer-readout">0 – 0 of 1</span>
+      <span class="spacer"></span>
+      <span class="tag">panes</span>
+      <label class="toggle"><input type="checkbox" class="pane-toggle" value="pane2d" checked><span>projection</span></label>
+      <label class="toggle"><input type="checkbox" class="pane-toggle" value="pane3d" checked><span>depth</span></label>
+      <label class="toggle"><input type="checkbox" class="pane-toggle" value="paneSem"><span>re-SEM</span></label>
+      <span class="spacer"></span>
+      <span class="hint">3-D: drag orbit &middot; middle pan &middot; right dolly &middot; wheel zoom &middot; dbl-click recentre &middot; 1/3/7 views &middot; 5 ortho &middot; R reset</span>
+    </div>
+    <div class="panes split" id="panes">
+    <div class="pane" id="pane2d">
+      <span class="pane-tag">projection</span>
+      <div class="overlay-controls">
+        <label><input type="checkbox" id="show-image" checked> image</label>
+        <label><input type="checkbox" id="show-instances" checked> instances</label>
+        <label><input type="checkbox" id="show-crossings" checked> crossings</label>
+        <label><input type="checkbox" id="show-grazing"> grazing</label>
+        <span class="pick-mode" id="pick-mode">hover: crossings</span>
+      </div>
+      <canvas id="canvas2d"></canvas>
+    </div>
+    <div class="pane" id="pane3d">
+      <span class="pane-tag">depth</span>
+      <div class="overlay-controls">
+        <label>colour
+          <select id="colour-mode">
+            <option value="level">stack level</option>
+            <option value="layer">K layer</option>
+            <option value="z">height</option>
+            <option value="instance">instance</option>
+            <option value="grey">greyscale</option>
+          </select>
+        </label>
+        <label>z&times;<input type="range" id="z-scale" min="1" max="12" step="0.5" value="1"></label>
+        <label>sides
+          <select id="tube-sides">
+            <option value="6">6</option>
+            <option value="8" selected>8</option>
+            <option value="12">12</option>
+          </select>
+        </label>
+        <button id="reset-view">reset</button>
+      </div>
+      <canvas id="canvas3d"></canvas>
+    </div>
+    <div class="pane hidden" id="paneSem">
+      <span class="pane-tag">re-SEM</span>
+      <div class="overlay-controls">
+        <label>focus<input type="range" id="sem-focus" min="0" max="1" step="0.05" value="1"></label>
+        <label>defocus<input type="range" id="sem-defocus" min="0" max="0.5" step="0.01" value="0.06"></label>
+        <label>depth fade<input type="range" id="sem-shadow" min="0.2" max="4" step="0.1" value="2"></label>
+        <label>noise<input type="range" id="sem-noise" min="0" max="0.08" step="0.005" value="0.02"></label>
+        <label title="match the input's mean and spread"><input type="checkbox" id="sem-match" checked> match</label>
+        <button id="sem-render">render</button>
+        <button id="sem-tune" title="fit the appearance model to the input SEM">tune to input</button>
+      </div>
+      <span class="pane-metrics" id="sem-metrics"></span>
+      <canvas id="canvasSem"></canvas>
+    </div>
+    </div>
+  </div>
+</main>
+
+<div id="inspector" class="inspector hidden"></div>
+
+<footer id="report"><span class="stat">no result yet</span></footer>
+
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

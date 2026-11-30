@@ -1,0 +1,15 @@
+# The app itself.
+numpy>=1.24
+scipy>=1.10
+Pillow>=9.0
+
+# The depth physics. NOT vendored: the app imports plecta.depth, which needs
+# nothing beyond numpy and scipy. This folder is PLECTA's own app/, so the
+# checkout it sits in is found without an install; otherwise
+#   pip install <path to the PLECTA repo>   (or set PLECTA_SOURCE)
+
+# Only needed to group a raw BINARY MASK into instances. Every other input
+# format needs nothing beyond the three above.
+networkx>=3.0
+scikit-image>=0.21
+PyYAML>=6.0          # PLECTA reads its parameters from parameters.yaml
