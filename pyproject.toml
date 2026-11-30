@@ -33,6 +33,11 @@ plecta-tune = "plecta.tune:main"
 
 [tool.setuptools.packages.find]
 include = ["plecta*"]
+# The graphical app in app/ is a separate, optional piece and is not packaged.
+exclude = ["app*", "plecta_app*", "plecta_dem_app*"]
 
 [tool.setuptools.package-data]
 plecta = ["parameters.yaml", "params.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "app/tests"]

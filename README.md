@@ -106,12 +106,27 @@ change it. **Validated on synthetic scenes only.** Useful flags:
 `--fixed-radius`, `--undecided-order`. The over/under evidence and its
 limitations are described in [`METHOD.md`](METHOD.md).
 
+## Graphical app (optional)
+
+`app/` holds a local browser app around `plecta.depth` and `plecta.image`: it
+shows the reconstructed film in linked 2-D and 3-D views and exports it. It is
+not part of the installed package. Start it with
+
+```powershell
+python app\run.py     # http://127.0.0.1:8770, or double-click "app\Start PLECTA App.bat"
+```
+
+It needs numpy, scipy and Pillow; see [`app/README.md`](app/README.md).
+
 ## Tests
 
 ```powershell
 python -m pip install ".[test]"
 python -m pytest -q
 ```
+
+This runs the tests of the package (`tests/`) and of the graphical app
+(`app/tests/`); `python -m pytest -q tests` runs the package alone.
 
 Tests that need external evaluation scenes skip when those scenes are absent.
 The joint-mode tests read them from `PLECTA_REAL_SCENE` (a directory
@@ -155,7 +170,7 @@ CNT SEM -> PLECTA -> PLECTA app -> PLECTA-DEM -> CNT DEM (waLBerla)
   their segmentations, which become the masks PLECTA reads.
 - **PLECTA** (this repository) turns a mask into filament instances, with
   optional widths and crossing order.
-- **PLECTA app** (github.com/Jorallan/PLECTA_APP) is a local browser UI around
+- **PLECTA app** (`app/` in this repository) is a local browser UI around
   `plecta.depth` and `plecta.image`, for inspecting and exporting the
   reconstruction.
 - **PLECTA-DEM** takes the reconstruction (including the bending height
