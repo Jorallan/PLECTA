@@ -28,19 +28,25 @@ junction pixels are merged into nodes, so one crossing is one node rather than
 a cluster of them.
 
 Short connectors are resolved before matching, on a three-way distinction the
-parameters name: the shortest are absorbed outright, intermediate ones join
-nearby nodes while remaining real arms in their own right, and free debris
-below a threshold is discarded. The remaining connected pieces become ordered
-**arms**, each with one **stub** at either end. Stubs are the units the method
-has to pair up.
+parameters name: an arm of at most `bridge_px` (5 px) between two crossings is
+absorbed outright into the merged crossing; one of at most `join_px` (14 px)
+puts its two crossings into one node for matching while remaining a real arm
+in its own right; and a free-ended arm of at most `absorb_free_px` (2 px) is
+absorbed into the crossing it touches as debris. Dead-end hairs of at most
+`spur_px` (3 px) are pruned first. The remaining connected pieces become
+ordered **arms**, each with one **stub** at either end. Stubs are the units the
+method has to pair up.
 
 Each stub receives an outward tangent and a signed curvature from a polynomial
 fit taken in **arclength** rather than pixel count, so a diagonal arm gets the
 same support as a horizontal one (the arclength is summed along the pixel
 staircase, which is exact at 0° and 45° and reads a straight arm at most 8.2 %
-long between them, at 22.5°). A frame is marked reliable only when enough
-samples span enough arclength to justify it; unreliable frames are excluded
-from the candidate sets that depend on direction.
+long between them, at 22.5°). The fit window is `window_local` (24 px) on the
+first round and `window_chain` (55 px) once arms are chained; the fit is a
+straight line, with curvature 0, below `min_quadratic` (18 px) of arclength
+and a quadratic above it. A frame is marked reliable only when at least 3
+samples span at least 3 px of arclength; unreliable frames are excluded from
+the gap candidates.
 
 ## Linking
 
@@ -48,16 +54,34 @@ Several coupled rounds alternate two exact matching problems.
 
 **Crossing matching.** At each junction, maximum-weight matching pairs
 compatible stubs from different arms. The cost combines direct tangent
-reversal, chord-turn geometry, and curvature continuity. Leaving a stub
-unmatched is always allowed, and an edge is eligible only when its cost falls
-below a multiple of that unmatched price — so the matcher declines rather than
-forcing an implausible pairing.
+reversal, chord-turn geometry, and curvature continuity (formula below).
+Leaving a stub unmatched is always allowed, and an edge is eligible only when
+its cost falls below the sum of the two stubs' unmatched prices (2 `j_unmatched`
+= 1.24 rad for a crossing) — so the matcher declines rather than forcing an
+implausible pairing.
 
 **Gap matching.** Among the stubs still free, one global matching bridges gaps
 in the mask. Candidates are gated before they are priced: both frames reliable,
-different arms, different junctions, and distance, tangent angle and chord-turn
-angle all within bounds. The cost then also charges for gap length, and
-eligibility again requires it to clear a ceiling.
+different arms, different junctions, and distance (`gap_max_len`, 85 px),
+tangent angle (`gap_max_theta`, 0.4 rad) and chord-turn angle (`gap_max_phi`,
+0.28 rad) all within bounds. The cost then also charges for gap length, and
+eligibility again requires it to clear a ceiling (2 `g_unmatched` = 0.6).
+
+**Link cost.** For two stubs a and b with outward unit tangents t_a, t_b and
+tip-to-tip chord of length L (px) and unit direction u, let θ be the angle
+between t_a and −t_b, φ_a the angle between t_a and u, φ_b the angle between
+t_b and −u, and κ the signed curvatures, all angles in radians. Then
+
+    cost = w_direct · θ
+         + w_turn · min(1, L / chord_floor) · (φ_a + φ_b)
+         + w_len · L / len_scale
+         + w_kappa · kappa_scale · |κ_a + κ_b|
+
+with, as shipped, w_direct 0.6, w_turn 1.2, chord_floor 4 px, w_len 0 and
+w_kappa 1.0 at a crossing (`j_*`), and w_direct 0.2, w_turn 1.0, chord_floor
+3 px, w_len 0.15, len_scale 60 px and w_kappa 0.5 across a gap (`g_*`);
+`kappa_scale` is 30 for both. The implementation is `link_cost` in
+[`plecta/geometry.py`](plecta/geometry.py).
 
 Cycles are broken after each matching step only when `break_rings` is on; the
 evaluated configuration leaves it off, so a matched ring stands and a closed or
@@ -67,9 +91,10 @@ The rounds are coupled because **every accepted join lengthens a chain, and a
 longer chain estimates direction better**. Later rounds therefore refit geometry
 over the assembled chains rather than locally, so accumulated context can revise
 links that were ambiguous when only a short arm was visible. A fixed annealing
-schedule tightens the gates across rounds and reaches full strictness only in
-the last one; the evaluated configuration returns that final round rather than
-selecting among several.
+schedule (`anneal_start` 0.85 over `n_rounds` 8) tightens the gates across
+rounds and reaches full strictness only in the last one. The solver keeps the
+lowest-objective round among those at full strictness, so in the evaluated
+configuration it returns that final round rather than selecting among several.
 
 Connected components of accepted arm links define the instances. Each instance
 contains its arm pixels and every junction cluster it touches — which is what
@@ -179,6 +204,25 @@ along the rod) cannot report certainty. The shipped rule reads a
 gradient image; the lower rod's flank samples nearest the core then fall inside
 the upper rod's stroke wherever r_upper / sin θ, θ the crossing angle, exceeds
 the core's half-size.
+
+For crossing rods i and j, let m_c be the median grey of the pooled core
+samples (the arcs within `core_px` = 7.5 px of the crossing on either
+centreline), m_i and m_j the median grey of each rod's flank samples (arclength
+beyond the core, out to a window of max(`window_px` = 22 px, 3 · core)), and σ̂
+the noise scale, 1.4826 times the median absolute deviation of the flank greys
+about each rod's own median, the two residual sets pooled. The shipped
+`noise_floored` score is
+
+    F = (|m_c − m_j| − |m_c − m_i|) / max(|m_i − m_j|, 2 σ̂)
+    s = w_intensity · F          (w_intensity = 2.0)
+
+and s > 0 puts rod i on top. The crossing abstains when |s| < `abstain_score`
+(0.40) or when either rod has fewer than `min_flank_px` (6) flank samples; the
+legacy `abstain_band` (0.15, a probability band) drives only the two legacy
+scoring rules. `p_over` in the output is sigmoid(s), a display transform and
+not a calibrated probability. Once an order is fixed, heights satisfy
+z_hi − z_lo ≥ r_hi + r_lo + `z_gap_px` (0 px as shipped) for every projected
+crossing, solved bottom-up for the lowest stack; z and r are in pixels.
 
 Every rule abstains rather than guesses — too few clean flank samples, or a
 score inside the abstention band, and the crossing is reported undecided. An

@@ -28,7 +28,7 @@ fifth of the way from the image's 20th to its 99th grey percentile, grown by
 averages still lie inside filaments traced by hand.
 
 Where a scene is so crowded that a neighbourhood contains almost no background
-pixel at all (this happens at cov60), the field falls back to a global robust
+pixel at all (this happens at 60 % coverage), the field falls back to a global robust
 background rather than reporting whatever little it found; ``bg_confident``
 records where that happened so a caller can refuse those cuts. Accepted
 perpendicular profiles are measured by full width at half maximum; ambiguous,
@@ -61,6 +61,7 @@ class SemImage:
 
     @property
     def shape(self) -> Tuple[int, int]:
+        """Image shape (height, width)."""
         return self.image.shape
 
 
@@ -127,6 +128,7 @@ def background_field(image: np.ndarray, sigma: float = 24.0,
 
 
 def load_sem(path, sigma: float = 24.0) -> SemImage:
+    """Read a greyscale image and estimate its local background field and noise."""
     image = read_gray(path)
     field, confident, noise = background_field(image, sigma=sigma)
     return SemImage(image=image, background=field, bg_confident=confident,
@@ -151,6 +153,7 @@ class CutParams:
 
 @dataclass
 class CutResult:
+    """Outcome of one perpendicular width cut: the fit if `ok`, otherwise a named `reason`."""
     ok: bool
     width: float = float("nan")
     amplitude: float = float("nan")
@@ -315,8 +318,8 @@ def measure_diameters(sem, centrelines: Dict[int, np.ndarray],
     arclength, refused near any crossing of that instance (a cut through a
     crossing measures two rods stacked and reports the union). Returns per
     instance: `w_obs` (median FWHM, px), `w_mad`, `n_cuts`, `quality`.
-    `w_obs` is an OBSERVED width -- physical diameter only after the
-    domain's broadening correction (`d` stays None here).
+    `w_obs` is an OBSERVED width; `width_to_diameter` takes it as the diameter
+    without a broadening correction.
     """
     from plecta.image.measurement import CutParams, measure_cut
 
@@ -378,6 +381,7 @@ def measure_diameters(sem, centrelines: Dict[int, np.ndarray],
 
 
 def width_to_diameter(w_obs: Optional[float]) -> Optional[float]:
+    """Take an observed FWHM as the diameter (no broadening correction); None if unmeasured."""
     if w_obs is None or not np.isfinite(w_obs):
         return None
     return max(0.5, float(w_obs))

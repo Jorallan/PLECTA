@@ -136,6 +136,7 @@ def save_multilabel_npz(path, masks: Dict[int, np.ndarray],
 
 
 def find_scenes(root: Path, mask_name: str) -> List[Path]:
+    """Scene folders under `root` that hold `mask_name` (or `root` itself if it does)."""
     root = Path(root)
     if (root / mask_name).is_file():
         return [root]
@@ -143,6 +144,7 @@ def find_scenes(root: Path, mask_name: str) -> List[Path]:
 
 
 def main(argv=None) -> int:
+    """Command line for `plecta`; returns the process exit code."""
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     src = ap.add_mutually_exclusive_group(required=True)

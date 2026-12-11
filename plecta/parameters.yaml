@@ -27,16 +27,15 @@ grouping_2d:
   tangent_windows:
     window_local: 24.0   # arclength for the first-pass tangent fit
     window_chain: 55.0   # arclength once arms have been chained
-    min_quadratic: 18   # pixels needed before a curved fit is used
+    min_quadratic: 18   # px of arclength needed before a curved fit is used
 
   solver:
     n_rounds: 8   # frame/matching refinement rounds
     anneal_start: 0.85   # first round's acceptance limit, as a fraction of the
                           # final one (1.0 = no annealing)
     break_rings: false   # enforce "an instance is an open curve" by opening any
-                        # matched ring at its longest link. Recorded here rather
-                        # than left implicit in the code, as kappa_scale was.
-                        # false admits closed and looping strands as instances.
+                        # matched ring at its longest link. false admits closed
+                        # and looping strands as instances (shipped).
 
   junction_cost:
     # Per-junction link cost = j_w_direct * theta + j_w_turn * chord_trust *
@@ -75,13 +74,10 @@ grouping_2d:
     # Applies to BOTH the junction and the gap cost.
     kappa_scale: 30.0   # multiplies the curvature term in geometry.link_cost.
                         # Redundant with j_w_kappa / g_w_kappa -- only the
-                        # product reaches the cost -- but until now it lived as
-                        # a bare default inside link_cost, an effective tuned
-                        # value that no parameter file recorded. Recorded here
-                        # so that reading this file really does tell you the
-                        # whole configuration. The value is unchanged, so every
-                        # published number still stands; params.json and the
-                        # SHA-256 in evidence/ were updated to match.
+                        # product reaches the cost -- but it is recorded here
+                        # so that reading this file tells you the whole
+                        # configuration. Changing it is equivalent to rescaling
+                        # both kappa weights.
 
 
 depth_3d:
@@ -417,7 +413,7 @@ width_profile:
 
 
 rendering:
-  # Stage 4 only: redrawing an instance at its measured width.
+  # Optional `--refine` rendering only: redrawing an instance at its measured width.
   # Never affects the grouping scores.
 
   geometry:

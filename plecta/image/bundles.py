@@ -133,9 +133,11 @@ class Bundle:
 
     @property
     def ok(self) -> bool:
+        """True when a finite width was measured for this instance."""
         return math.isfinite(self.width)
 
     def row(self) -> dict:
+        """The per-instance summary as a flat dict (per-cut arrays and refusal counts left out)."""
         return {k: v for k, v in self.__dict__.items()
                 if k not in ("cut_s", "cut_width", "cut_rc", "cut_n", "cut_off",
                              "refusals")}

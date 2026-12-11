@@ -20,7 +20,7 @@ from .bundles import chain_points, order_chain
 
 @dataclass
 class RefineParams:
-    """Development-set rendering parameters."""
+    """Rendering parameters (defaults overwritten from `parameters.yaml`)."""
 
     smooth_window: float = 9.0     # px of arclength in the moving average
     resample_px: float = 1.0
@@ -58,8 +58,8 @@ class RefineParams:
 def smooth_polyline(pts: np.ndarray, window: float) -> np.ndarray:
     """Moving average along the polyline, with the two endpoints pinned.
 
-    The same smoother stage 4 uses, for the same reason: a spline would pull the
-    curve off a genuinely sharp bend, and pinning the ends stops the bundle from
+    A moving average rather than a spline, because a spline would pull the
+    curve off a genuinely sharp bend; pinning the ends stops the bundle from
     retracting from its own tips.
     """
     if len(pts) < 3 or window <= 1:
@@ -153,9 +153,9 @@ def absorb_overlapping(masks: Dict[int, np.ndarray], thr: float,
                        min_px: int = 40):
     """Merge instances whose rendered silhouettes largely coincide.
 
-    Ported in idea from stage 4, which measures the intersection against the
-    *smaller* of the two so that a short piece lying along a long bundle is
-    absorbed by it rather than the reverse. Largest first, so a chain of
+    The intersection is measured against the *smaller* of the two so that a
+    short piece lying along a long bundle is absorbed by it rather than the
+    reverse. Largest first, so a chain of
     absorptions accumulates into the biggest instance.
 
     Returns ``(merged masks, log)``. Nothing is deleted: an absorbed instance's

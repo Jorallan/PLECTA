@@ -24,6 +24,7 @@ Pixel = Tuple[int, int]
 
 @dataclass
 class Frame:
+    """Outward tip frame of a stub: position, unit tangent, signed curvature and support."""
     tip: np.ndarray          # (row, col) float
     tangent: np.ndarray      # unit vector pointing OUT of the arm
     curvature: float         # signed, 1/px, in the outward parameterisation
@@ -135,6 +136,7 @@ def _angle(u: np.ndarray, v: np.ndarray) -> float:
 
 @dataclass
 class LinkCost:
+    """Cost of joining two stubs, with the angles and tip-to-tip length behind it."""
     cost: float
     theta: float      # tangent-vs-tangent turn (0 = straight through)
     phi_a: float      # turn from a's tangent onto the chord

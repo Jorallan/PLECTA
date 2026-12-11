@@ -10,8 +10,8 @@ has to decide is then expressed on this graph:
 
 Nothing here looks at ground truth.
 
-Two deliberate choices that make the output line up with the project scorer's
-atomic units (``eval/core/common_metric.common_fragments``):
+Two deliberate choices that make the output line up with the scorer's atomic
+units (``plecta.score.common_fragments``):
 
 * the same 3-px dead-end spur rule is applied before splitting, so the arms and
   the scorer's fragments are the same pieces of skeleton;
@@ -196,6 +196,7 @@ class Node:
 
 @dataclass
 class SkelGraph:
+    """Arms, stubs and crossing nodes of one skeletonized mask."""
     shape: Tuple[int, int]
     arms: List[Arm]
     stubs: List[Stub]
@@ -203,6 +204,7 @@ class SkelGraph:
 
     # convenience -------------------------------------------------------
     def other_stub(self, sid: int) -> int:
+        """The stub at the opposite end of the same arm as `sid`."""
         st = self.stubs[sid]
         a, b = self.arms[st.aid].stubs
         return b if sid == a else a

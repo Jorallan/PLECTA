@@ -13,7 +13,7 @@ through here.
 `grouping_2d` is additionally checked against `params.json`, the frozen record
 of the configuration that produced every published number. The check is not
 decoration: the YAML is editable by design, and a stray edit to that section
-would silently invalidate the manuscript's numbers. `verify_against_frozen()`
+would silently invalidate the published numbers. `verify_against_frozen()`
 fails loudly instead, and the test suite calls it.
 """
 from __future__ import annotations

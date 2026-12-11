@@ -100,6 +100,7 @@ TUNABLE: Dict[str, Tuple[str, float, float]] = {
 
 @dataclass
 class TuneConfig:
+    """Search budget and validation settings for `tune`."""
     budget: int = 300              # total candidate evaluations
     random_frac: float = 0.6       # share spent on the parallel random phase
     top_k: int = 8                 # finalists re-scored on validation
@@ -133,6 +134,7 @@ class Scene:
         self.n_gt_pairs = _positive_pairs(self.gt_assign)
 
     def counts(self, params: Params) -> Tuple[float, float, float]:
+        """Pairwise TP, FP and FN of the prediction made under `params`."""
         from .predict import predict
         from .score import assign_fragments, pairwise_scores
 
@@ -497,6 +499,7 @@ def apply_config(base: Params, path) -> Params:
 
 
 def main(argv=None) -> int:
+    """Command line for `plecta-tune`; returns the process exit code."""
     import argparse
 
     from .predict import load_params

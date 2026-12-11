@@ -26,6 +26,7 @@ from .measurement import CutParams, SemImage, load_sem
 
 @dataclass
 class SceneResult:
+    """Everything `measure_scene` produced for one scene: instances, bundles, graph and timings."""
     scene: Path
     mask_name: str
     shape: tuple
@@ -41,6 +42,7 @@ class SceneResult:
     cut_width_cap: Optional[float] = None
 
     def rows(self) -> List[dict]:
+        """One summary dict per instance, as written to the width CSV."""
         return [b.row() for b in self.bundles]
 
 
@@ -50,6 +52,7 @@ def measure_scene(scene: Path, mask_name: str = "mask_w1.png",
                   sp: Optional[SampleParams] = None,
                   cp: Optional[CutParams] = None,
                   bg_sigma: float = 24.0) -> SceneResult:
+    """Group the mask, load the greyscale image and measure every instance's width and brightness."""
     scene = Path(scene)
     params = params or load_params()
     sp = sp or SampleParams()

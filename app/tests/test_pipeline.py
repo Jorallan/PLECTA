@@ -19,9 +19,7 @@ from plecta_app.settings import Settings, coerce
 # PLECTA_APP_SCENE to point somewhere else. Every test that needs it skips when
 # it is absent, so a fresh clone still passes.
 REFERENCE_SCENE = Path(os.environ.get(
-    "PLECTA_APP_SCENE",
-    r"C:\Repos\data\datasets\real\manual annotation"
-    r"\B58-B3-S2_100_Electron_TLD_Custom_1.66_um__manual"))
+    "PLECTA_APP_SCENE", "reference_annotation_not_shipped"))
 
 
 def draw_rod(canvas: np.ndarray, start, end, radius, value) -> None:

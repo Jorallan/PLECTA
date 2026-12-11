@@ -22,6 +22,7 @@ from .pipeline import measure_scene
 
 
 def main(argv=None) -> int:
+    """Command line for `plecta-image`; returns the process exit code."""
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--scene", required=True, help="a scene folder")
@@ -29,7 +30,7 @@ def main(argv=None) -> int:
     ap.add_argument("--sem-name", default="sem.png")
     ap.add_argument("--out", required=True)
     ap.add_argument("--refine", action="store_true",
-                    help="stage 4: emit one smooth ribbon per instance at its "
+                    help="emit one smooth ribbon per instance at its "
                          "fitted width instead of raw skeleton pixels plus "
                          "crossing clusters")
     ap.add_argument("--absorb-thr", type=float, default=0.0,

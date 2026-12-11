@@ -1,7 +1,7 @@
 """Secondary post-hoc depth stage: crossing order, layers, and planar z.
 
-This module never changes the 2-D grouping. `DEPTH_MODE = off` is literally
-"do not run this file"; `plecta/predict.py` and `plecta/linking.py` are not
+This module never changes the 2-D grouping: not running it leaves the grouping
+exactly as it was, and `plecta/predict.py` and `plecta/linking.py` are not
 modified by it. The stage consumes reconstructed 2-D instances (either
 PLECTA's own chains or oracle centrelines supplied by a caller), a registered
 grayscale image, and produces -- one identifiability level at a time:
@@ -89,8 +89,7 @@ B58-B3-S2_100 (307 instances, 414 crossings) at the PLECTA App's flat defaults
   instead of resting bottom-flush on one substrate (radii 3.5 to 14.5 px
   here), which thickens the film: 123.5 px against 119.4 px resting.
 
-Output: a `pred_depth.json`-shaped dict (see `run_scene`), consumed by the
-evaluation side (`eval/core/depth_metric.py` in filaments_quantification).
+Output: a `pred_depth.json`-shaped dict (see `run_scene`).
 """
 from __future__ import annotations
 
@@ -118,6 +117,7 @@ from .image.measurement import measure_diameters, width_to_diameter
 
 @dataclass
 class DepthParams:
+    """Every tunable of the depth stage; real runs fill it from `parameters.yaml` (`depth_3d`)."""
     # crossing identification
     merge_px: float = 8.0          # merge intersection hits closer than this
     # evidence sampling
@@ -264,6 +264,7 @@ class DepthParams:
 
 @dataclass
 class PredCrossing:
+    """One projected crossing (or grazing contact) between two instances, with its evidence and decision."""
     i: int                         # instance id
     j: int
     x: float
@@ -1467,8 +1468,9 @@ def run_scene(image: np.ndarray,
     `radii` per-instance physical radius estimates in px (falls back to
     `DepthParams.default_radius_px`). When `radii` is empty and `sem_image`
     (an `plecta.image.measurement.SemImage`) is given, diameters
-    are measured from perpendicular FWHM profiles and converted through the
-    domain broadening correction; the observed widths are stored either way.
+    are measured from perpendicular FWHM profiles and taken as diameters
+    (`width_to_diameter`, no broadening correction); the observed widths are
+    stored either way.
     Returns the pred_depth dict.
     """
     params = params or DepthParams()
@@ -1682,6 +1684,7 @@ def run_scene(image: np.ndarray,
 
 
 def write_pred_depth(path, pred: dict) -> None:
+    """Write the `run_scene` result dict to `path` as JSON."""
     Path(path).write_text(json.dumps(pred, indent=1), encoding="utf-8")
 
 
@@ -1847,11 +1850,13 @@ def _read_gray(path) -> np.ndarray:
 
 
 def main(argv=None) -> int:
+    """Command line for `python -m plecta.depth`; returns the process exit code."""
     import argparse
 
     ap = argparse.ArgumentParser(
-        description="Post-hoc depth stage (DEPTH_MODE=posthoc). The 2-D "
-                    "grouping is not changed; oracle mode skips it entirely.")
+        description="Post-hoc depth stage. The 2-D grouping is not changed; "
+                    "--oracle skips it and reads centrelines from "
+                    "gt_depth.json instead.")
     ap.add_argument("--scene", required=True,
                     help="scene folder containing the grayscale image")
     ap.add_argument("--out", required=True, help="output folder")

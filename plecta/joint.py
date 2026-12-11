@@ -15,14 +15,13 @@ into which at a 2-D junction. It was built, measured, and
 
 **No improvement to 2-D reconstruction is claimed here or anywhere.** The
 module is kept, not deleted, so that the finding does not have to be
-re-derived by the next person who reads the design document and has the same
-idea. It is not part of the shipped pipeline: `plecta/predict.py` never
+re-derived by the next person who has the same idea. It is not part of the shipped pipeline: `plecta/predict.py` never
 imports it, there is no console-script entry point for it, and the only way
 to run it is `python -m plecta.joint`. Its parameters are recorded
 under `joint_greyscale` in
 `plecta/parameters.yaml`.
 
-What ships instead is `plecta/depth.py` in posthoc mode: the 2-D core runs
+What ships instead is `plecta/depth.py`, a post-hoc stage: the 2-D core runs
 completely unchanged, and only afterward is it asked, of the FINISHED
 instances, who is on top at each crossing. That keeps the 2-D grouping
 byte-identical to the mask-only core.
@@ -55,8 +54,8 @@ Mechanism, per junction (node) with two or more stubs:
      stub of which was ambiguous are untouched, so a confident geometric
      decision elsewhere in the same node cannot be moved by this step.
 
-This is the appearance channel only (`E_geometry + lambda_a * E_appearance`
-from the design document, with `E_appearance` itself a calibrated blend of
+This is the appearance channel only (`E_geometry + lambda_a * E_appearance`,
+with `E_appearance` itself a calibrated blend of
 an intensity and a sharpness sub-channel); width/focus/occlusion channels
 were never implemented, and the result above is why they were not.
 """
@@ -77,6 +76,7 @@ from .linking import (Matching, Params, best_gap_option, break_cycles,
 
 @dataclass
 class JointParams:
+    """Tunables of the rejected joint mode, read from `parameters.yaml` (`joint_greyscale`)."""
     #: weight on the appearance term, in the same cost units as the
     #: geometry link cost (radians-equivalent); 0 disables joint mode exactly.
     #:
@@ -370,6 +370,7 @@ def predict_joint(mask: np.ndarray, sem=None, params: Optional[Params] = None,
 
 
 def main(argv=None) -> int:
+    """Command line for `python -m plecta.joint`; returns the process exit code."""
     import argparse
     import json
 

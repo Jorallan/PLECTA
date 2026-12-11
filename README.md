@@ -15,8 +15,13 @@ the grouping.
 
 ## Requirements and install
 
-Python 3.10 or newer. Dependencies (installed automatically): numpy, scipy,
-scikit-image, networkx, pyyaml. The greyscale stage also needs matplotlib.
+Python 3.10 or newer. Dependencies (installed automatically; minimum versions
+from `pyproject.toml`): numpy >= 1.24, scipy >= 1.10, scikit-image >= 0.21,
+networkx >= 3.0, pyyaml >= 6.0. The greyscale stage's figures also need
+matplotlib >= 3.7 (the `image` extra), and the tests need pytest >= 7 (the
+`test` extra). The versions the evidence was produced under are in
+[`evidence/environment.json`](evidence/environment.json). The graphical app
+additionally needs Pillow (see below).
 
 ```powershell
 python -m pip install .              # core: the `plecta` command
@@ -39,13 +44,25 @@ plecta --scenes path\to\scenes --out predictions
 
 Without installing, run the same entry point from the repository root:
 `python -m plecta.predict --mask ... --out ...`. `plecta --help` lists every
-option, including `--params tuned.yaml` for a configuration tuned on your own
-images (see `plecta-tune`).
+option: `--set KEY=VALUE ...` overrides a `grouping_2d` parameter for one run,
+`--quiet` silences the per-scene lines, and `--params tuned.yaml` applies a
+configuration tuned on your own images with `plecta-tune`:
+
+```powershell
+plecta-tune --scenes folder_a folder_b --out tuned.yaml    # --budget, --seed, --workers, --tile-grid, --domain, --force
+plecta --mask mask.png --out pred.npz --params tuned.yaml
+```
+
+Each scene folder given to `plecta-tune` holds a mask and its overlap-aware
+ground truth (`--mask-name` and `--gt-name` override the file discovery).
 
 **Input.** A binary image, filament pixels non-zero, about one to a few pixels
 wide (a thin axis mask or a thin segmentation).
 
-**Output.** A sparse multilabel NPZ with the arrays `shape` (height, width),
+**Output.** With `--mask`, the file named by `--out`. With `--scenes`, a folder
+`<out>/<parent>__<scene>/pred_multilabel.npz` per scene plus
+`<out>/params_used.json`. Each NPZ is sparse multilabel with the arrays `shape`
+(height, width),
 `ids`, `indptr` and `indices`. Instance `ids[k]` owns the flat pixel indices
 `indices[indptr[k]:indptr[k+1]]`. Instances may overlap: a crossing pixel is
 written into every instance that runs through it.
@@ -85,8 +102,11 @@ plecta-image --scene <dir> --out <dir>
 ```
 
 Measures each instance against a registered greyscale image (width and
-brightness) after grouping. The scene folder holds the mask and `sem.png` by
-default (`--mask-name`, `--sem-name`). `--refine` renders smooth ribbons.
+brightness) after grouping. The scene folder holds the mask (`mask_w1.png`) and
+`sem.png` by default (`--mask-name`, `--sem-name`). It writes
+`pred_multilabel.npz`, `bundle_widths.csv`, `characterization_meta.json` and,
+unless `--no-figures`, `overlay.png` and `widths.png`. `--refine` renders
+smooth ribbons.
 Developed and validated on SEM; nothing in the stage is specific to that
 modality. See [`plecta/image/README.md`](plecta/image/README.md).
 
@@ -96,14 +116,20 @@ modality. See [`plecta/image/README.md`](plecta/image/README.md).
 python -m plecta.depth --scene path\to\scene --out path\to\out --tubes
 ```
 
-Given a registered greyscale image as well as the mask, this infers which
+The scene folder holds the registered greyscale image (`sem.png`, `--sem-name`)
+and the mask (`mask_w2.png` by default here, unlike the other commands;
+`--mask-name` overrides it). It infers which
 instance is on top at each projected crossing, a globally consistent vertical
 order, a minimal number of layers and one depth per instance, and sweeps
 circular 3-D tubes (PLY/OBJ). Each instance is planar (one depth along its
-length) and no two instances interpenetrate. It runs after grouping and cannot
+length) and no two instances interpenetrate. It writes `pred_depth.json` (and
+`tubes.ply` / `tubes.obj` with `--tubes`). It runs after grouping and cannot
 change it. **Validated on synthetic scenes only.** Useful flags:
 `--no-image-evidence`, `--clear-grazing`, `--grazing-evidence`,
-`--fixed-radius`, `--undecided-order`. The over/under evidence and its
+`--fixed-radius PX`, `--undecided-order {compact,id_based}`, `--no-metric-z`
+and `--set KEY=VALUE` for any `depth_3d` parameter. (`--oracle` and
+`--oracle-radii` read ground-truth centrelines from a `gt_depth.json` that this
+repository does not define; ignore them.) The over/under evidence and its
 limitations are described in [`METHOD.md`](METHOD.md).
 
 ## Graphical app (optional)
@@ -134,12 +160,30 @@ containing `mask.png`) and `PLECTA_SYNTH_ROOT` (a tree containing
 `mask_w2.png`); these and the scoring tests otherwise look in an
 `.local/evaluation/data/` folder inside the repository, which is not shipped.
 
+## Repository layout
+
+```text
+README.md  METHOD.md  CODE_GUIDE.md  LICENSE  CITATION.cff  pyproject.toml
+plecta/            the installed package (module-by-module: CODE_GUIDE.md)
+  graph.py geometry.py linking.py predict.py   the 2-D grouping and `plecta` command
+  depth.py                                     optional 2.5-D stage
+  image/                                       optional greyscale stage, `plecta-image`
+  parameters.yaml params.json parameters.py    configuration and its frozen record
+  score.py tune.py                             metric and domain tuning, `plecta-tune`
+  joint.py                                     rejected experiment, kept as a record
+app/               optional local browser app (not packaged; app/README.md)
+tests/             package tests (run with pytest)
+tools/             make_parameters_yaml.py, prints a configuration scaffold
+evidence/          machine-readable benchmark records and provenance
+```
+
 ## Where to look
 
 | If you want | Read |
 |:--|:--|
 | The algorithm, described | [`METHOD.md`](METHOD.md) |
 | Source modules and architecture | [`plecta/README.md`](plecta/README.md) |
+| Module-by-module map, data flow, key functions with line numbers | [`CODE_GUIDE.md`](CODE_GUIDE.md) |
 | Every tunable of every stage | [`plecta/parameters.yaml`](plecta/parameters.yaml) |
 | The frozen published configuration | [`plecta/params.json`](plecta/params.json) |
 | Benchmark aggregates, seed manifest, release parity | [`evidence/`](evidence/) |

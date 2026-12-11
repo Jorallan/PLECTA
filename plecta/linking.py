@@ -52,7 +52,7 @@ class Params:
     # ── frames ────────────────────────────────────────────────────────
     window_local: float = 14.0      # arclength used for a first-pass tangent
     window_chain: float = 42.0      # arclength once arms have been chained
-    min_quadratic: int = 9          # pixels needed before a curved fit is used
+    min_quadratic: int = 9          # px of arclength needed before a curved fit
     n_rounds: int = 3               # frame/matching refinement rounds
     anneal_start: float = 1.0       # first round's acceptance limits, as a
                                     # fraction of the final ones (1.0 = off)
@@ -133,6 +133,7 @@ def walk_from_stub(graph: SkelGraph, sid: int, matching: Matching,
 
 def build_frames(graph: SkelGraph, matching: Matching, window: float,
                  params: Params) -> Dict[int, Frame]:
+    """Fit a frame at every stub, walking along the current matching for the fit window."""
     frames: Dict[int, Frame] = {}
     for stub in graph.stubs:
         pts = walk_from_stub(graph, stub.sid, matching, window)
@@ -234,6 +235,7 @@ def _gap_candidates(graph: SkelGraph, frames: Dict[int, Frame],
 def junction_costs(graph: SkelGraph, frames: Dict[int, Frame],
                    stubs: Sequence[int], params: Params
                    ) -> Dict[Tuple[int, int], float]:
+    """Link cost of every eligible stub pair at one crossing, keyed by (stub, stub)."""
     costs: Dict[Tuple[int, int], float] = {}
     for ii in range(len(stubs)):
         for jj in range(ii + 1, len(stubs)):
@@ -269,6 +271,7 @@ def best_gap_option(graph: SkelGraph, frames: Dict[int, Frame],
 
 def resolve_junctions(graph: SkelGraph, frames: Dict[int, Frame],
                       params: Params) -> Matching:
+    """Pair up the stubs at every crossing by maximum-weight matching."""
     relief = (best_gap_option(graph, frames, params)
               if params.j_gap_relief > 0 else {})
     matching: Matching = {}

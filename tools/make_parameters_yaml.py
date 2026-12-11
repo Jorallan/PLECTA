@@ -34,7 +34,7 @@ LAYOUT = {
     "grouping_2d": (Params, {
         "topology": ["spur_px", "bridge_px", "absorb_free_px", "join_px"],
         "tangent_windows": ["window_local", "window_chain", "min_quadratic"],
-        "solver": ["n_rounds", "anneal_start"],
+        "solver": ["n_rounds", "anneal_start", "break_rings"],
         "junction_cost": ["j_w_direct", "j_w_turn", "j_chord_floor",
                           "j_w_kappa", "j_unmatched", "j_gap_relief"],
         "gap_cost": ["gap_max_len", "g_w_direct", "g_w_turn", "g_w_len",
@@ -48,7 +48,7 @@ LAYOUT = {
         "evidence_weights": ["scoring", "w_intensity", "w_sharpness",
                              "abstain_band", "abstain_score",
                              "use_image_evidence"],
-        "solver": ["exact_max_nodes", "undecided_order"],
+        "solver": ["exact_max_nodes", "ordering", "undecided_order"],
         "geometry": ["radius_mode", "radius_fallback", "default_radius_px",
                      "z_gap_px", "clear_grazing_overlaps",
                      "grazing_evidence"],
