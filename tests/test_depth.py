@@ -356,7 +356,7 @@ class TestScoringRule(unittest.TestCase):
 class TestNoiseFloor(unittest.TestCase):
     """The shipped statistic: what the floor is made of, and what it buys.
 
-    Measured on a clean held-out optical set of 20 scenes / 1355 crossings
+    Measured on a held-out optical set of 20 scenes / 1355 crossings
     whose seeds are disjoint from every tuning set: the same accuracy as the
     previous rule at the same coverage (+0.0025, 95% CI [-0.0042, +0.0079]),
     with the confidence ranking AUC up from 0.7772 to 0.8698

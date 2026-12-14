@@ -9,7 +9,7 @@ value is exposed. Things that are NOT parameters, and why:
     would move the meaning of `abstain_score` with it. `w_sharpness` is inert
     under the shipped rule and exists only for the two legacy scoring rules.
   * the evidence core is a flat 7.5 px constant (`core_mode="flat"`), measured
-    against oracle per-rod radii on the clean held-out set, and the window
+    against oracle per-rod radii on the held-out set, and the window
     `max(22, 3 * core)` follows it. Neither is a preference. The historical
     radius-scaled core is retained in PLECTA for reproduction only.
   * `scoring` is a reproduction switch, not a preference, and exposing it alone

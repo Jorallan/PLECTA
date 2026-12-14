@@ -14,9 +14,9 @@ into which at a 2-D junction. It was built, measured, and
 * its pre-registered stop criterion -- AUC below ~0.75 -- was met.
 
 **No improvement to 2-D reconstruction is claimed here or anywhere.** The
-module is kept, not deleted, so that the finding does not have to be
-re-derived by the next person who has the same idea. It is not part of the shipped pipeline: `plecta/predict.py` never
-imports it, there is no console-script entry point for it, and the only way
+module is kept, not deleted, so that the finding is recorded and does not
+have to be re-derived. It is not part of the shipped pipeline:
+`plecta/predict.py` never imports it, there is no console-script entry point for it, and the only way
 to run it is `python -m plecta.joint`. Its parameters are recorded
 under `joint_greyscale` in
 `plecta/parameters.yaml`.
@@ -151,7 +151,7 @@ def _bilinear(image: np.ndarray, rc_points: np.ndarray) -> np.ndarray:
 
 #: Calibrated two-channel appearance-difference -> same-filament classifier,
 #: logistic-regression fit on 10908 candidate stub pairs from the 12-scene
-#: depth development set (synthetic_depth_dev): every candidate
+#: depth development set: every candidate
 #: pair at every multi-stub junction, labelled by whether the two arms share
 #: a common-fragment-assigned ground-truth owner. Both weights fit negative,
 #: as expected (larger appearance difference -> less likely the same

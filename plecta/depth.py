@@ -135,7 +135,7 @@ class DepthParams:
     #                  reproducing them needs core_px = 6.0 as well, since
     #                  core_px is the floor of that max.
     #
-    # Measured on the clean held-out optical set (20 scenes, 1355 crossings,
+    # Measured on the held-out optical set (20 scenes, 1355 crossings,
     # seeds disjoint from every tuning set): the oracle per-rod core is 8.30 px
     # median, range 6.00-10.69. A flat core is never significantly worse than
     # the oracle anywhere in 6..14 px, and 7.5 px matches the oracle's decision
@@ -146,7 +146,7 @@ class DepthParams:
     # exactly what the radius-free fallback already computed,
     # max(6.0, 1.1*5 + 2).
     #
-    # PROVENANCE: that 6..14 px sweep was run ON THE CLEAN HELD-OUT SET, so
+    # PROVENANCE: that 6..14 px sweep was run ON THE HELD-OUT SET, so
     # core_px = 7.5 is a held-out-SELECTED constant, not a pre-frozen one --
     # the one exception to "no parameter was chosen on that set", which holds
     # for the rule (scoring, w_intensity, the noise floor, abstain_score) and
@@ -157,7 +157,7 @@ class DepthParams:
     # under all three rules -- for "noise_floored" the whole score IS
     # w_intensity * F_inf, and the measurement pinned that weight at 2. The
     # (2.446, 1.576) pair is a logistic fit on the 12-scene development
-    # nucleus (synthetic_depth_dev, 830 matched crossings),
+    # nucleus (synthetic depth development set, 830 matched crossings),
     # monotone-calibrated on that set (accuracy 0.59 -> 0.98 across confidence
     # bins). Development data only -- never refit on held-out or locked scenes.
     w_intensity: float = 2.0       # weight on the intensity channel
@@ -170,7 +170,7 @@ class DepthParams:
     #     own contrast alone (what F_I does) saturates at +/-1 whenever the two
     #     rods differ at all, including by less than the noise; flooring the
     #     denominator at 2*sigma_hat stops it claiming certainty it cannot
-    #     have. Measured on the clean held-out optical set (20 scenes, 1355
+    #     have. Measured on the held-out optical set (20 scenes, 1355
     #     crossings, no calibration has seen any of it): the SAME accuracy as
     #     the previous rule at the same coverage (+0.0025, 95% CI
     #     [-0.0042, +0.0079] -- no difference), with a much better-ordered
@@ -190,7 +190,7 @@ class DepthParams:
     #     change no crossing's direction.
     #
     # An axial second channel (each rod's core arc read on its OWN axis) was
-    # built and measured on the same clean set: -0.0008 [-0.0059, +0.0048] at
+    # built and measured on the same held-out set: -0.0008 [-0.0059, +0.0048] at
     # the shipped operating point, and NONE of the 26 directions it changes
     # clears any deployable threshold. It is deliberately not implemented.
     scoring: str = "noise_floored"   # | "winsorized_linear"
@@ -211,9 +211,9 @@ class DepthParams:
     abstain_band: float = 0.15     # legacy rules only (-> |score| >= 0.6190)
     # 0.40 is where the single-channel rule reaches the 82.5% POOLED decision
     # rate the calibration targets -- a target from the mixed development
-    # domains, not a per-set delivery: on the clean held-out optical set the
+    # domains, not a per-set delivery: on the held-out optical set the
     # same 0.40 decides 87.1%, and that is the shipped operating point. The
-    # clean held-out set puts any t in 0.35..0.47 at the same accuracy, so the
+    # held-out set puts any t in 0.35..0.47 at the same accuracy, so the
     # value is a plateau, not a peak.
     abstain_score: float = 0.40    # "noise_floored" only, in score units
     # global ordering
@@ -535,7 +535,7 @@ def decision_threshold(params: DepthParams) -> float:
     units -- 0.40, the value that puts the rule at the 82.5% POOLED decision
     rate the calibration targets. That pooled target comes from the mixed
     development domains and is recorded outside this repository; it is not
-    what 0.40 delivers on any single set. On the clean held-out optical set
+    what 0.40 delivers on any single set. On the held-out optical set
     the same 0.40 decides 87.1% of crossings (0.9347 accuracy, against the
     previous rule's 0.9217 at its 89.5%) -- that 87.1% is the shipped
     operating point, and the "+0.0188 at 82.5% coverage" quoted elsewhere in
@@ -591,7 +591,7 @@ def noise_floored_feature(m_core: float, m_flank_i: float, m_flank_j: float,
     noise is this", and it stops claiming certainty the picture cannot supply.
     Above the floor the two agree exactly.
 
-    Measured on the clean held-out optical set (20 scenes, 1355 crossings,
+    Measured on the held-out optical set (20 scenes, 1355 crossings,
     disjoint seeds): same accuracy at the same coverage (+0.0025,
     [-0.0042, +0.0079]) and a much better-ordered confidence, AUC
     0.7772 -> 0.8698 (+0.0926, [+0.0563, +0.1321]).
@@ -614,7 +614,7 @@ def combine_channels(feat_intensity: float, feat_sharpness: float,
         differs only in the denominator, which is floored at twice the
         within-rod flank noise (`noise_floored_feature`), so the sign is
         always the sign the other two rules give and only the magnitude --
-        the confidence -- changes. Measured on the clean held-out optical set
+        the confidence -- changes. Measured on the held-out optical set
         (20 scenes / 1355 crossings, seeds disjoint from every tuning set):
         the same accuracy at the same coverage (+0.0025, 95% CI
         [-0.0042, +0.0079]), AUC of correctness against |s| 0.7772 -> 0.8698
@@ -696,7 +696,7 @@ def crossing_evidence(image: np.ndarray, grad_mag: Optional[np.ndarray],
     which the shipped rule does not have. That is deliberate. The radius the
     old geometry needed is an oracle quantity on synthetic data and an
     estimate everywhere else, and dropping it from the EVIDENCE costs nothing
-    measurable: on the clean held-out optical set a flat core is never
+    measurable: on the held-out optical set a flat core is never
     significantly worse than oracle per-rod radii anywhere in 6..14 px, and at
     7.5 px it matches the oracle's decision rate (88.0% vs 87.5%) and edges its
     accuracy (+0.0017 at matched coverage). Radii are still needed OUTSIDE the

@@ -146,7 +146,7 @@ FIXED_CONSTANTS: List[Tuple[str, str, str]] = [
     ("w_intensity", "2.0",
      "The single channel weight: the score IS w_intensity * F_inf, so this "
      "sets the units `abstain_score` is measured in. Pinned at 2 by "
-     "measurement on the clean held-out set, not a preference — moving it "
+     "measurement on the held-out set, not a preference — moving it "
      "would move the meaning of the threshold with it."),
     ("w_sharpness", "1.0",
      "Read only by the two legacy scoring rules; the shipped rule has no "
@@ -159,7 +159,7 @@ FIXED_CONSTANTS: List[Tuple[str, str, str]] = [
      "The evidence sampling geometry. The core is a CONSTANT 7.5 px "
      "(core_mode=\"flat\") and reads no radius at all; window = "
      "max(22, 3*core) follows it. 7.5 px matched the oracle per-rod core's "
-     "decision rate (88.0% vs 87.5%) on the clean held-out set. "
+     "decision rate (88.0% vs 87.5%) on the held-out set. "
      "core_mode=\"radius_scaled\" retains the historical "
      "max(core_px, 1.1*(r_i+r_j)/2 + 2) for reproducing stored records, which "
      "also needs core_px = 6.0. Exposing either would let the UI contradict "

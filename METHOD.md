@@ -162,7 +162,7 @@ from the held-out result.
 Two limitations of the optional depth stage are worth stating plainly, since
 they are not visible in the aggregates:
 
-- The shipped over/under rule was **checked** on a clean optical set whose
+- The shipped over/under rule was **checked** on a held-out optical set whose
   seeds are disjoint from every tuning set, and the choice of rule, its weight,
   its noise floor and its abstention threshold were all fixed before that set
   existed. **One geometry constant — the evidence core's half-size — was

@@ -95,13 +95,13 @@ depth_3d:
                    # under core_mode: "radius_scaled".
                    #
                    # PROVENANCE, stated plainly because it is the one
-                   # exception to the clean-seeds claim in the scoring block
-                   # below: 7.5 px WAS CHOSEN ON THE CLEAN HELD-OUT SET. The
+                   # exception to the disjoint-seeds claim in the scoring block
+                   # below: 7.5 px WAS CHOSEN ON THE HELD-OUT SET. The
                    # 6..14 px sweep was run on those very scenes, so this is a
                    # held-out-selected constant, not a pre-frozen one, and the
-                   # held-out table is clean for the choice of RULE only.
+                   # held-out table is untouched by tuning for the choice of RULE only.
                    #
-                   # Measured on the clean held-out optical set (20 scenes,
+                   # Measured on the held-out optical set (20 scenes,
                    # 1355 crossings, seeds disjoint from every tuning set).
                    # The oracle per-rod core there is 8.30 px median, range
                    # 6.00-10.69. A flat core is never significantly worse than
@@ -182,7 +182,7 @@ depth_3d:
     # nothing. Flooring the denominator at twice the noise makes |s| a margin
     # in units of "how much bigger than the noise is this".
     #
-    # Measured on a clean held-out OPTICAL set of 20 scenes / 1355 crossings
+    # Measured on a held-out OPTICAL set of 20 scenes / 1355 crossings
     # whose seeds are disjoint from every tuning set: the same accuracy as the
     # previous rule at the same coverage, +0.0025 with 95% CI
     # [-0.0042, +0.0079] -- no difference -- and a much better-ordered
@@ -194,7 +194,7 @@ depth_3d:
     # headline is "same accuracy, better-ordered confidence, simpler evidence
     # path", NOT "more accurate".
     #
-    # WHAT THOSE CLEAN SEEDS DO AND DO NOT BUY. The RULE is clean on that set:
+    # WHAT THOSE DISJOINT SEEDS DO AND DO NOT BUY. The RULE was not tuned on that set:
     # scoring, w_intensity, the 2*sigma_hat floor and abstain_score were all
     # fixed before it existed and only CHECKED against it. core_px = 7.5 is the
     # exception -- it was selected by a sweep run on those very scenes, as its
@@ -227,13 +227,13 @@ depth_3d:
                          # target carried in from the mixed development
                          # domains and recorded outside this repository, NOT
                          # what the threshold delivers on any one set.
-                         # On the clean held-out optical set the same 0.40
+                         # On the held-out optical set the same 0.40
                          # decides 87.1% of crossings, reading 0.9347 accuracy
                          # against the previous rule's 0.9217 at its 89.5%.
                          # THAT 87.1% IS THE SHIPPED OPERATING POINT; the
                          # "+0.0188 at 82.5% coverage" quoted above is a
                          # coverage-matched comparison reached by abstaining
-                         # MORE than this default does. On the clean set every
+                         # MORE than this default does. On the held-out set every
                          # t in 0.35..0.47 gives the same accuracy, so this is
                          # a plateau, not a peak.
     use_image_evidence: true   # false: every crossing abstains, order is a tie-break
