@@ -31,8 +31,26 @@ python -m pip install ".[test]"      # plus pytest
 
 ## Run
 
+`plecta`, `plecta-image` and `plecta-tune` are commands, not files in the
+repository. `pip install .` (or `pip install -e .` for an editable install)
+creates them from `[project.scripts]` in `pyproject.toml`; each one calls a
+`main()` function in the package:
+
+| Command | Runs | Without installing (from the repository root) |
+| --- | --- | --- |
+| `plecta` | `plecta/predict.py`, `main()` | `python -m plecta.predict ...` or `python -m plecta ...` |
+| `plecta-image` | `plecta/image/predict.py`, `main()` | `python -m plecta.image.predict ...` |
+| `plecta-tune` | `plecta/tune.py`, `main()` | `python -m plecta.tune ...` |
+| (no command) | `plecta/depth.py`, `main()` | `python -m plecta.depth ...` |
+
+`python -m plecta` runs `plecta/__main__.py`, which calls the same
+`plecta.predict.main`. Without installing, the dependencies must be present in
+the Python environment (`python -m pip install numpy scipy scikit-image
+networkx pyyaml`). Every command takes `--help`.
+
 ```powershell
 plecta --mask path\to\mask.png --out pred_multilabel.npz
+python -m plecta.predict --mask path\to\mask.png --out pred_multilabel.npz   # the same, not installed
 ```
 
 For a directory of scene folders, each holding one mask (`mask_w1.png` by
@@ -42,8 +60,7 @@ default; `--mask-name` changes it):
 plecta --scenes path\to\scenes --out predictions
 ```
 
-Without installing, run the same entry point from the repository root:
-`python -m plecta.predict --mask ... --out ...`. `plecta --help` lists every
+`plecta --help` lists every
 option: `--set KEY=VALUE ...` overrides a `grouping_2d` parameter for one run,
 `--quiet` silences the per-scene lines, and `--params tuned.yaml` applies a
 configuration tuned on your own images with `plecta-tune`:
